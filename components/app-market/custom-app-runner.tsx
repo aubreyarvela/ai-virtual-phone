@@ -17,6 +17,8 @@ import { loadCharacters } from "@/lib/character-storage";
 import { OnlineRoomConnection, onlineCloudApi } from "@/lib/online-room-client";
 import { submitContentReport } from "@/lib/moderation-client";
 import { hydrateKvDb } from "@/lib/kv-db";
+import { getVirtualClockOffset, subscribeVirtualClock } from "@/lib/virtual-clock";
+import { buildFrameClockMessage, buildFrameClockShim } from "@/lib/virtual-clock-frame";
 import { ensureSettingsStorageHydrated } from "@/lib/settings-storage";
 import {
   addChatContact,
@@ -429,7 +431,9 @@ html, body { min-height: 100%; }
 })();
 </script>`;
 
-  const safeBridge = bridge;
+  // The clock shim goes first so it is in place before any script the app itself ships.
+  // (No dollar signs in it: this string is spliced in through String.replace.)
+  const safeBridge = buildFrameClockShim(getVirtualClockOffset(), frameId) + bridge;
   if (/<head[\s>]/i.test(base)) {
     return base.replace(/<head([^>]*)>/i, `<head$1>${safeBridge}`);
   }
@@ -815,6 +819,13 @@ export function CustomAppRunner({
       setUpdating(false);
     }
   }, [app, onNotice, updating]);
+
+  // The manual clock changed while this app is open (another tab, or a background runner that
+  // outlives the Time Control screen): tell the frame its new offset. The srcDoc itself is NOT
+  // rebuilt for this, since that would reload the app and lose its state.
+  useEffect(() => subscribeVirtualClock(() => {
+    iframeRef.current?.contentWindow?.postMessage(buildFrameClockMessage(frameId, getVirtualClockOffset()), "*");
+  }), [frameId]);
 
   const postResponse = useCallback((requestId: string, ok: boolean, result?: BridgeResult, error?: string) => {
     iframeRef.current?.contentWindow?.postMessage({
