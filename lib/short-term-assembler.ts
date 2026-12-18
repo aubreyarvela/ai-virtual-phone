@@ -969,6 +969,10 @@ export function prepareShortTermContext(
          * does not inherit memory from before it started. Forwarded straight to
          * loadNativeTimeline, which already supports it. */
         afterTimestamp?: string;
+        /** Keep the history turns in the order given (the order they were sent) instead of
+         * sorting them by date. Story mode uses it so the prompt matches the screen when Time
+         * Control moves dates around; events from other apps are merged in by date. */
+        historyInSendOrder?: boolean;
     },
 ): {
     recentBlocks: RecentBlock[];
@@ -1144,7 +1148,13 @@ export function prepareShortTermContext(
         pool.push({ kind: "history", timestamp: history[i].createdAt, tokens: estimateTokens(history[i].content) + 4, msgIdx: i });
     }
 
-    pool.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    if (options?.historyInSendOrder) {
+        const merged = mergeHistoryInSendOrder(pool);
+        pool.length = 0;
+        pool.push(...merged);
+    } else {
+        pool.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    }
 
     // Truncate from oldest until within budget
     let total = pool.reduce((sum, p) => sum + p.tokens, 0);
@@ -1214,6 +1224,26 @@ export function prepareShortTermContext(
     }
 
     return { recentBlocks, truncatedHistory, wbActivationContext, unifiedRecentItems };
+}
+
+/**
+ * History turns stay in the order they arrive (send order); other entries are sorted by date and
+ * merged in: before each history turn go the remaining entries dated at or before it, the rest go
+ * at the end. Both orders are preserved, so a turn dated 2027 sent after one dated 2033 stays after
+ * it, and truncation drops the earliest SENT turns first. Exported for the fixture.
+ */
+export function mergeHistoryInSendOrder<T extends { kind: "entry" | "history"; timestamp: string }>(pool: T[]): T[] {
+    const history = pool.filter(item => item.kind === "history");
+    const entries = pool.filter(item => item.kind !== "history")
+        .sort((a, b) => (a.timestamp || "").localeCompare(b.timestamp || ""));
+    const out: T[] = [];
+    let e = 0;
+    for (const turn of history) {
+        while (e < entries.length && (entries[e].timestamp || "") <= (turn.timestamp || "")) out.push(entries[e++]);
+        out.push(turn);
+    }
+    while (e < entries.length) out.push(entries[e++]);
+    return out;
 }
 
 function buildNativeTimelineKey(entry: NativeTimelineEntry): string {

@@ -72,5 +72,32 @@ ok("C2 a numbered message always follows a legacy one", cmp({ createdAt: "2000-0
 ok("C3 numbered messages ignore their dates", cmp({ createdAt: "2099-01-01T00:00:00.000Z", seq: 1 }, { createdAt: "2001-01-01T00:00:00.000Z", seq: 2 }) < 0);
 void legacySession;
 
+
+// D: the prompt follows the same order (option A, 2026-12-18).
+const sta = await jiti.import("./lib/short-term-assembler.ts");
+const H = (ts, i) => ({ kind: "history", timestamp: ts, msgIdx: i });
+const E = (ts, id) => ({ kind: "entry", timestamp: ts, entryId: id });
+const merged = sta.mergeHistoryInSendOrder([
+  H("2033-12-30T10:00:00.000Z", 0), H("2027-11-27T10:00:00.000Z", 1), H("2034-10-20T10:00:00.000Z", 2),
+  E("2030-01-01T00:00:00.000Z", "e2030"), E("2020-01-01T00:00:00.000Z", "e2020"), E("2040-01-01T00:00:00.000Z", "e2040"),
+]);
+const order = merged.map((p) => p.kind === "history" ? `h${p.msgIdx}` : p.entryId);
+ok("D1 history keeps send order x, y, z", JSON.stringify(order.filter((k) => k[0] === "h")) === JSON.stringify(["h0", "h1", "h2"]), order.join(","));
+ok("D2 other-app events keep date order", JSON.stringify(order.filter((k) => k[0] === "e")) === JSON.stringify(["e2020", "e2030", "e2040"]), order.join(","));
+ok("D3 events slot in by date around the turns", order.join(",") === "e2020,e2030,h0,h1,h2,e2040", order.join(","));
+
+const hist = [
+  { id: "x", role: "user", content: "x", createdAt: "2033-12-30T10:00:00.000Z" },
+  { id: "y", role: "assistant", content: "y", createdAt: "2027-11-27T10:00:00.000Z" },
+  { id: "z", role: "user", content: "z", createdAt: "2034-10-20T10:00:00.000Z" },
+];
+const histOrder = (ctx) => ctx.unifiedRecentItems.filter((i) => i.kind === "history").map((i) => ctx.truncatedHistory[i.historyIndex].id).join(",");
+const sendCtx = sta.prepareShortTermContext("char_a", "story", { userName: "U", history: hist, historyInSendOrder: true });
+ok("D4 story prompt lists x, y, z", histOrder(sendCtx) === "x,y,z", histOrder(sendCtx));
+const dateCtx = sta.prepareShortTermContext("char_a", "story", { userName: "U", history: hist });
+ok("D5 without the option it still sorts by date (other apps unchanged)", histOrder(dateCtx) === "y,x,z", histOrder(dateCtx));
+const engineSrc = (await import("node:fs")).readFileSync("lib/story-engine.ts", "utf8");
+ok("D6 story engine turns the option on", /historyInSendOrder:\s*true/.test(engineSrc));
+
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

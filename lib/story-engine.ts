@@ -292,6 +292,8 @@ async function buildStoryPromptMessages(
   const { recentBlocks, truncatedHistory, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(characterId, "story", {
     userName: userIdentity?.name ?? "User",
     history: historyMessages,
+    // Story turns go into the prompt in the order they were sent, the same as on screen.
+    historyInSendOrder: true,
   });
 
   const [memories, coreMemories] = await Promise.all([
