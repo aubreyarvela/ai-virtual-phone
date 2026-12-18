@@ -977,6 +977,52 @@ export function ensureGlobalBindingDefaults(): void {
     if (changed) saveBindingConfig(config);
 }
 
+/**
+ * After an API config is deleted, clear the dangling references to it from the bindings.
+ * Left in place, a binding pointing at a deleted config makes config resolution throw (story
+ * mode used to white-screen because of it). (upstream 4fbe8dd)
+ */
+export function removeApiConfigReferences(apiConfigId: string): void {
+    const config = loadBindingConfig();
+    let changed = false;
+    const cleanSlot = (slot: BindingSlot): BindingSlot => {
+        if (slot.apiConfigId !== apiConfigId) return slot;
+        changed = true;
+        const { apiConfigId: _removed, ...rest } = slot;
+        return rest;
+    };
+    const cleanSlotMap = <T extends Partial<Record<string, BindingSlot>>>(slots: T): T => {
+        const next: Partial<Record<string, BindingSlot>> = {};
+        for (const [key, slot] of Object.entries(slots)) {
+            next[key] = slot ? cleanSlot(slot) : slot;
+        }
+        return next as T;
+    };
+    const next: BindingConfig = {
+        ...config,
+        globalDefaults: cleanSlot(config.globalDefaults),
+        characterBindings: config.characterBindings.map(binding => ({
+            ...binding,
+            defaults: cleanSlot(binding.defaults),
+            appOverrides: cleanSlotMap(binding.appOverrides),
+        })),
+    };
+    if (config.appDefaults) next.appDefaults = cleanSlotMap(config.appDefaults);
+    const auxFields = [
+        "memorySummaryApiConfigId",
+        "embeddingApiConfigId",
+        "mascotApiConfigId",
+        "reasoningTranslateApiConfigId",
+    ] as const;
+    for (const field of auxFields) {
+        if (next[field] === apiConfigId) {
+            delete next[field];
+            changed = true;
+        }
+    }
+    if (changed) saveBindingConfig(next);
+}
+
 export function getCharacterBinding(config: BindingConfig, characterId: string): CharacterBinding {
     const existing = config.characterBindings.find(b => b.characterId === characterId);
     if (existing) return existing;

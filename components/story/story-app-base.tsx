@@ -2,7 +2,41 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Menu, ArrowUp, Square, UserRound, MessageSquareText, Clock3, Sparkles, Eye, EyeOff, Paintbrush, X, Users, Plus, Trash2 } from "lucide-react";
+import {
+  BookOpenIcon,
+  PaintBrushIcon,
+  PaperAirplaneIcon,
+  StopIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/solid";
+// Group stories and the display toggles are additions of this fork; they keep their lucide icons.
+import { UserRound, MessageSquareText, Clock3, Eye, EyeOff, Users, Plus, Trash2 } from "lucide-react";
+
+/* Solid menu icon: three thick bars, matching the stroke weight of the solid icon set */
+function SolidMenuIcon({ size = 17 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="3" y="4.6" width="18" height="2.8" />
+      <rect x="3" y="10.6" width="18" height="2.8" />
+      <rect x="3" y="16.6" width="18" height="2.8" />
+    </svg>
+  );
+}
+
+/* Bold "<" back icon, same stroke weight as the menu bars */
+function SolidBackIcon({ size = 17 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M15 5 L8 12 L15 19"
+        stroke="currentColor"
+        strokeWidth={2.8}
+        strokeLinecap="square"
+        strokeLinejoin="miter"
+      />
+    </svg>
+  );
+}
 import CSSSchemeBar from "@/components/ui/css-scheme-picker";
 import { Avatar } from "@/components/ui/primitives";
 import { StoryHtmlRenderer } from "@/components/ui/story-html-renderer";
@@ -37,7 +71,7 @@ import {
   type StorySession,
   updateStorySession,
 } from "@/lib/story-storage";
-import { scopeSessionCSS } from "@/lib/css-scoper";
+import { SessionCustomCSS } from "@/components/ui/session-custom-css";
 import { STORY_CSS_EXAMPLE } from "@/lib/css-examples";
 import { applyEditOutputRegex } from "@/lib/llm-prompt-assembler";
 import { MacroEngine } from "@/lib/macro-engine";
@@ -109,7 +143,7 @@ const STORY_THEMES = [
 function getStoryPreview(messages: StoryMessage[]): string {
   const last = messages[messages.length - 1];
   if (!last) return "Start a new story from here.";
-  const source = last.renderedContent || last.rawContent;
+  const source = last.renderedContent || last.rawContent || "";
   // Strip HTML tags and collapse whitespace for preview text
   const text = source.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   return text.slice(0, 60) || "Continue from the last scene.";
@@ -251,7 +285,7 @@ const StoryComposer = memo(function StoryComposer({
         title={isGenerating ? "Stop story generation" : "Send story input"}
         disabled={!isGenerating && !draft.trim()}
       >
-        {isGenerating ? <Square size={17} /> : <ArrowUp className="story-send-icon" size={18} />}
+        {isGenerating ? <StopIcon width={17} height={17} /> : <PaperAirplaneIcon width={17} height={17} className="story-send-icon" />}
       </button>
     </div>
   );
@@ -274,9 +308,14 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const [customCssDraft, setCustomCssDraft] = useState("");
   const [foldTagsDraft, setFoldTagsDraft] = useState("");
   const [contextExcludedTagsDraft, setContextExcludedTagsDraft] = useState("");
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [dragStartX, setDragStartX] = useState<number | null>(null);
-  const [dragDeltaX, setDragDeltaX] = useState(0);
+  // Generating state is tracked per session, so generating in session A does not show
+  // "generating" after switching to session B (upstream 3330405).
+  const [generatingSessionIds, setGeneratingSessionIds] = useState<ReadonlySet<string>>(() => new Set());
+  // The drawer swipe uses refs rather than state: touchmove fires every frame while a finger
+  // is down, and a setState per frame re-renders the whole story page at event rate (on iOS,
+  // holding at the top/bottom showed as constant reflow/flicker).
+  const dragStartXRef = useRef<number | null>(null);
+  const dragDeltaXRef = useRef(0);
   const [activeMessageId, setActiveMessageId] = useState<string | null>(null);
   const [contextMenuPoint, setContextMenuPoint] = useState<{ x: number; y: number } | null>(null);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
@@ -311,6 +350,16 @@ export function StoryApp({ onClose }: StoryAppProps) {
     [sessions, activeSessionId]
   );
   const uiPrefs = currentSession?.uiPrefs || {};
+  const isGenerating = Boolean(activeSessionId) && generatingSessionIds.has(activeSessionId);
+
+  const markGenerating = useCallback((sessionId: string, on: boolean) => {
+    setGeneratingSessionIds((prev) => {
+      if (on === prev.has(sessionId)) return prev;
+      const next = new Set(prev);
+      if (on) next.add(sessionId); else next.delete(sessionId);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -329,6 +378,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         const session = createOrGetStorySession(initialChar);
         setActiveCharacterId(initialChar);
         setActiveSessionId(session.id);
+        activeSessionIdRef.current = session.id; // updated synchronously, closing the gap in the generation-finished callback's guard
         setVisibleMessageCount(STORY_INITIAL_LOAD);
         setMessages(loadStoryMessages(session.id));
         setCustomCssDraft(session.customCSS || "");
@@ -345,6 +395,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const group = activeGroupId ? loadStoryGroups().find((item) => item.id === activeGroupId) : undefined;
     const session = group ? createOrGetStoryGroupSession(group) : createOrGetStorySession(activeCharacterId);
     setActiveSessionId(session.id);
+    activeSessionIdRef.current = session.id; // updated synchronously, closing the gap in the generation-finished callback's guard
     setVisibleMessageCount(STORY_INITIAL_LOAD);
     setMessages(loadStoryMessages(session.id));
     setCustomCssDraft(session.customCSS || "");
@@ -383,6 +434,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (editingMessageIdRef.current) return; // No path may auto-stick to bottom during paragraph editing
     const node = scrollRef.current;
     if (!node) return;
+    // Already at the bottom (or past it in an iOS rubber-band bounce): do not force scrollTop.
+    // Otherwise ResizeObserver -> stick to bottom -> scroll event -> stick again loops every
+    // frame and fights the iOS bounce animation.
+    if (node.scrollHeight - node.scrollTop - node.clientHeight < 1) return;
     const prevBehavior = node.style.scrollBehavior;
     node.style.scrollBehavior = "auto";
     node.scrollTop = node.scrollHeight;
@@ -509,7 +564,16 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const activeAssistantMessages = messages.filter((message) => message.role === "assistant");
     if (activeAssistantMessages.length === 0) return;
 
-    const { regexSignature, parserVersion } = getStoryRenderSignature(activeCharacterId);
+    // Resolving the config can throw (e.g. the bound API config was deleted). This runs in a
+    // render effect, where a throw would white-screen the whole story page, so on failure the
+    // cache refresh is skipped and the error is left for the next send to report (upstream 4fbe8dd).
+    let signature: { regexSignature: string; parserVersion: number };
+    try {
+      signature = getStoryRenderSignature(activeCharacterId);
+    } catch {
+      return;
+    }
+    const { regexSignature, parserVersion } = signature;
     const hasStaleMessage = activeAssistantMessages.some((message) => (
       !message.renderedContent
       || message.regexSignature !== regexSignature
@@ -527,7 +591,13 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
     const runRefresh = () => {
       if (cancelled) return;
-      const rebuilt = rebuildStorySessionRenderCache(activeCharacterId, currentSession.id, { sessionFoldTags: currentSession.foldTags });
+      let rebuilt: StoryMessage[];
+      try {
+        rebuilt = rebuildStorySessionRenderCache(activeCharacterId, currentSession.id, { sessionFoldTags: currentSession.foldTags });
+      } catch {
+        if (cacheRefreshKeyRef.current === refreshKey) cacheRefreshKeyRef.current = null;
+        return;
+      }
       if (cancelled) return;
       if (activeSessionIdRef.current === currentSession.id) {
         setMessages(rebuilt);
@@ -556,7 +626,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
         cacheRefreshKeyRef.current = null;
       }
     };
-  }, [ready, activeCharacterId, currentSession, messages, isGenerating]);
+    // Depend on the raw id/foldTags rather than the session object: normalising the session
+    // cache replaces the object reference, which would re-run this effect on unrelated renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, activeCharacterId, currentSession?.id, currentSession?.foldTags, messages, isGenerating]);
 
   function applySessionUpdates(updates: Partial<StorySession>) {
     if (!currentSession) return;
@@ -582,7 +655,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     });
     setMessages((prev) => [...prev, userMessage]);
     setStorageVersion((value) => value + 1);
-    setIsGenerating(true);
+    markGenerating(sessionId, true);
     const generationRun = createStoryGenerationRun(sessionId);
     const generationRunId = generationRun.runId;
     const isCurrentGeneration = () => mountedRef.current && isStoryGenerationRunActive(sessionId, generationRunId);
@@ -609,7 +682,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         appCardLayout: result.appCardLayout,
       });
       if (activeSessionIdRef.current === sessionId) {
-        setMessages((prev) => [...prev, assistantMessage]);
+        setMessages(loadStoryMessages(sessionId)); // re-read this session from storage, so messages can never cross sessions
       }
       setStorageVersion((value) => value + 1);
 
@@ -639,12 +712,13 @@ export function StoryApp({ onClose }: StoryAppProps) {
         renderedContent: errText,
       });
       if (activeSessionIdRef.current === sessionId) {
-        setMessages((prev) => [...prev, systemMessage]);
+        setMessages(loadStoryMessages(sessionId));
       }
       setStorageVersion((value) => value + 1);
     } finally {
-      if (!finishStoryGenerationRun(sessionId, generationRunId)) return;
-      setIsGenerating(false);
+      if (finishStoryGenerationRun(sessionId, generationRunId)) {
+        markGenerating(sessionId, false);
+      }
     }
   }
 
@@ -662,20 +736,22 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (!activeSessionId) return;
     const cancelled = cancelStoryGenerationRun(activeSessionId);
     if (!cancelled && !isGenerating) return;
-    setIsGenerating(false);
+    markGenerating(activeSessionId, false);
   }
 
   function handleTouchStart(clientX: number) {
-    setDragStartX(clientX);
-    setDragDeltaX(0);
+    dragStartXRef.current = clientX;
+    dragDeltaXRef.current = 0;
   }
 
   function handleTouchMove(clientX: number) {
-    if (dragStartX == null) return;
-    setDragDeltaX(clientX - dragStartX);
+    if (dragStartXRef.current == null) return;
+    dragDeltaXRef.current = clientX - dragStartXRef.current;
   }
 
   function handleTouchEnd() {
+    const dragStartX = dragStartXRef.current;
+    const dragDeltaX = dragDeltaXRef.current;
     if (dragStartX == null) return;
     // Swipe left from the right edge to open
     const screenW = typeof window !== "undefined" ? window.innerWidth : 400;
@@ -686,8 +762,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (drawerOpen && dragDeltaX > 54) {
       setDrawerOpen(false);
     }
-    setDragStartX(null);
-    setDragDeltaX(0);
+    dragStartXRef.current = null;
+    dragDeltaXRef.current = 0;
   }
 
   // ── Long-press & context menu handlers ──
@@ -807,7 +883,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     // upwards. Stick to the bottom deliberately so the eye lands on the typing indicator.
     autoBottomLockRef.current = true;
     requestAnimationFrame(() => scrollStoryToBottom());
-    setIsGenerating(true);
+    markGenerating(sessionId, true);
     const generationRun = createStoryGenerationRun(sessionId);
     const generationRunId = generationRun.runId;
     const isCurrentGeneration = () => mountedRef.current && isStoryGenerationRunActive(sessionId, generationRunId);
@@ -825,17 +901,18 @@ export function StoryApp({ onClose }: StoryAppProps) {
         storySummary: result.storySummary, regexSignature: result.regexSignature, parserVersion: result.parserVersion,
         appId: result.appId, appName: result.appName, appCardLayout: result.appCardLayout,
       });
-      if (activeSessionIdRef.current === sessionId) setMessages(prev => [...prev, assistantMessage]);
+      if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
       setStorageVersion(v => v + 1);
     } catch (error) {
       if (!isCurrentGeneration() || isAbortLikeError(error)) return;
       const errText = error instanceof Error ? error.message : "Retry failed, please try again later.";
       const systemMessage = pushStoryMessage({ sessionId, role: "system", rawContent: errText, renderedContent: errText });
-      if (activeSessionIdRef.current === sessionId) setMessages(prev => [...prev, systemMessage]);
+      if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
       setStorageVersion(v => v + 1);
     } finally {
-      if (!finishStoryGenerationRun(sessionId, generationRunId)) return;
-      setIsGenerating(false);
+      if (finishStoryGenerationRun(sessionId, generationRunId)) {
+        markGenerating(sessionId, false);
+      }
     }
   }
 
@@ -850,7 +927,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
             <div className="story-header-content">
               <div className="story-header-left">
                 <button className="story-top-btn" onClick={onClose} aria-label="Close story mode">
-                  <ArrowLeft size={16} />
+                  <SolidBackIcon size={16} />
                 </button>
               </div>
               <div className="story-header-center">Story</div>
@@ -861,7 +938,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
           <div className="story-stage story-stage-empty">
             <div className="story-stage-inner">
               <div className="story-empty story-empty-panel">
-                <Sparkles size={28} opacity={0.5} />
+                <BookOpenIcon width={30} height={30} opacity={0.45} />
                 <div>
                   <div className="story-empty-title">No character cards yet</div>
                   <div className="story-empty-desc">Please create or import a character card first, then enter the Story app to begin.</div>
@@ -894,14 +971,14 @@ export function StoryApp({ onClose }: StoryAppProps) {
       onTouchEnd={handleTouchEnd}
       onMouseDown={(event) => handleTouchStart(event.clientX)}
       onMouseMove={(event) => {
-        if (dragStartX != null) handleTouchMove(event.clientX);
+        if (dragStartXRef.current != null) handleTouchMove(event.clientX);
       }}
       onMouseUp={handleTouchEnd}
       onMouseLeave={handleTouchEnd}
     >
       {/* Styles moved to styles/story.css */}
       {currentSession.customCSS ? (
-        <style dangerouslySetInnerHTML={{ __html: scopeSessionCSS(currentSession.customCSS, sessionScope) }} />
+        <SessionCustomCSS css={currentSession.customCSS} scope={sessionScope} />
       ) : null}
 
       {drawerOpen ? <div className="story-drawer-overlay" onClick={() => setDrawerOpen(false)} /> : null}
@@ -1058,11 +1135,11 @@ export function StoryApp({ onClose }: StoryAppProps) {
               placeholder="think,thinking"
               style={{
                 width: "100%", boxSizing: "border-box",
-                padding: "8px 12px", borderRadius: 12,
-                border: "1px solid var(--c-story-panel-border, rgba(139, 120, 94, 0.14))",
+                padding: "8px 12px", borderRadius: 0,
+                border: "none", boxShadow: "inset 0 1px 3px rgba(0,0,0,0.06)",
                 background: "var(--c-story-css-box-bg, rgba(255, 251, 246, 0.88))",
                 color: "var(--c-story-text, #4b4335)",
-                font: "calc(13px*var(--app-text-scale,1))/1.6 inherit",
+                fontSize: "calc(13px*var(--app-text-scale,1))", lineHeight: 1.6, fontFamily: "inherit",
               }}
             />
             <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", marginTop: 4, color: "var(--c-story-sub, rgba(95, 82, 61, 0.72))" }}>
@@ -1081,11 +1158,11 @@ export function StoryApp({ onClose }: StoryAppProps) {
               placeholder="think,thinking"
               style={{
                 width: "100%", boxSizing: "border-box",
-                padding: "8px 12px", borderRadius: 12,
-                border: "1px solid var(--c-story-panel-border, rgba(139, 120, 94, 0.14))",
+                padding: "8px 12px", borderRadius: 0,
+                border: "none", boxShadow: "inset 0 1px 3px rgba(0,0,0,0.06)",
                 background: "var(--c-story-css-box-bg, rgba(255, 251, 246, 0.88))",
                 color: "var(--c-story-text, #4b4335)",
-                font: "calc(13px*var(--app-text-scale,1))/1.6 inherit",
+                fontSize: "calc(13px*var(--app-text-scale,1))", lineHeight: 1.6, fontFamily: "inherit",
               }}
             />
             <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", marginTop: 4, color: "var(--c-story-sub, rgba(95, 82, 61, 0.72))" }}>
@@ -1099,10 +1176,14 @@ export function StoryApp({ onClose }: StoryAppProps) {
           <button
             className="story-tool-btn"
             onClick={() => {
-              const rebuilt = rebuildStorySessionRenderCache(activeCharacterId, currentSession.id, { sessionFoldTags: currentSession.foldTags });
-              setMessages(rebuilt);
-              setStorageVersion((value) => value + 1);
-              alert(`Cache rebuild complete, ${rebuilt.length} messages updated`);
+              try {
+                const rebuilt = rebuildStorySessionRenderCache(activeCharacterId, currentSession.id, { sessionFoldTags: currentSession.foldTags });
+                setMessages(rebuilt);
+                setStorageVersion((value) => value + 1);
+                alert(`Cache rebuild complete, ${rebuilt.length} messages updated`);
+              } catch (error) {
+                alert(error instanceof Error ? error.message : "Cache rebuild failed, check the API binding");
+              }
             }}
           >
             Rebuild Render Cache
@@ -1118,16 +1199,16 @@ export function StoryApp({ onClose }: StoryAppProps) {
           <div className="story-header-content">
             <div className="story-header-left">
               <button className="story-top-btn" onClick={onClose} aria-label="Close story mode">
-                <ArrowLeft size={16} />
+                <SolidBackIcon size={16} />
               </button>
             </div>
             <div className="story-header-center">Story</div>
             <div className="story-header-right" style={{ gap: 8 }}>
               <button className="story-top-btn" onClick={() => setCssModalOpen(true)} aria-label="Page style">
-                <Paintbrush size={16} />
+                <PaintBrushIcon width={16} height={16} />
               </button>
               <button className="story-top-btn" onClick={() => setDrawerOpen(true)} aria-label="Open story sidebar">
-                <Menu size={16} />
+                <SolidMenuIcon size={16} />
               </button>
             </div>
           </div>
@@ -1174,7 +1255,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
             {messages.length === 0 ? (
               <div className="story-empty">
-                <Sparkles size={26} opacity={0.5} />
+                <BookOpenIcon width={28} height={28} opacity={0.45} />
                 <div>
                   <div className="text-[calc(14px*var(--app-text-scale,1))] font-medium text-[var(--c-story-heading,#1e293b)] mb-1">The story starts here</div>
                   <div className="text-[calc(12px*var(--app-text-scale,1))] opacity-70">Enter a prompt at the bottom to continue the story.</div>
@@ -1373,7 +1454,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
               Page Style
             </span>
             <button className="story-top-btn" onClick={() => setCssModalOpen(false)}>
-              <X size={16} />
+              <XMarkIcon width={17} height={17} />
             </button>
           </div>
           <div style={{ flex: 1, overflow: "auto", padding: "14px 20px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
@@ -1390,8 +1471,9 @@ export function StoryApp({ onClose }: StoryAppProps) {
                       onClick={() => applySessionUpdates({ uiPrefs: { ...uiPrefs, theme: t.id } })}
                       style={{
                         minHeight: 54,
-                        borderRadius: 12,
-                        border: active ? "1px solid var(--c-story-text, #3a3b3c)" : "1px solid var(--c-story-panel-border, rgba(139, 120, 94, 0.14))",
+                        borderRadius: 0,
+                        border: "none",
+                        boxShadow: "none",
                         background: active ? "var(--c-story-panel-active, rgba(148,163,184,0.12))" : "var(--c-story-panel, rgba(255,255,255,0.5))",
                         color: "var(--c-story-text, #3a3b3c)",
                         display: "flex",
@@ -1408,8 +1490,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
                         height: 22,
                         borderRadius: "50%",
                         background: t.color,
-                        border: active ? "2px solid var(--c-story-bg-top, #fdfdfd)" : "2px solid transparent",
-                        boxShadow: active ? "0 0 0 2px var(--c-story-text, #3a3b3c)" : "0 2px 8px rgba(0,0,0,0.1)",
+                        border: "none",
+                        boxShadow: active
+                          ? "inset 0 0 0 2px var(--c-story-bg-top, #fdfdfd), 0 0 0 2px var(--c-story-text, #3a3b3c)"
+                          : "none",
                       }} />
                       <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-story-sub, #94a3b8)", lineHeight: 1.1 }}>{t.name}</span>
                     </button>
@@ -1426,7 +1510,9 @@ export function StoryApp({ onClose }: StoryAppProps) {
             />
             <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
               <CSSSchemeBar target="story" currentCSS={customCssDraft} onLoad={setCustomCssDraft} btnStyle={{
-                border: "1px solid var(--c-story-btn-border, rgba(0,0,0,0.08))",
+                border: "none",
+                borderRadius: 0,
+                boxShadow: "none",
                 background: "var(--c-story-btn-bg, rgba(255,255,255,0.5))",
                 color: "var(--c-story-text, #3a3b3c)",
               }} modalVars={{
@@ -1441,10 +1527,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
               <button
                 onClick={() => setCustomCssDraft(CSS_EXAMPLE)}
                 style={{
-                  flex: 1, padding: "12px 0", borderRadius: 12,
-                  border: "1px solid var(--c-story-btn-border, rgba(0,0,0,0.08))",
+                  flex: 1, padding: "12px 0", borderRadius: 0,
+                  border: "none", boxShadow: "none",
                   background: "var(--c-story-btn-bg, rgba(255,255,255,0.5))", color: "var(--c-story-text, #3a3b3c)",
-                  fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
+                  fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
                 }}
               >
                 Load Example
@@ -1452,10 +1538,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
               <button
                 onClick={() => setCustomCssDraft("")}
                 style={{
-                  flex: 1, padding: "12px 0", borderRadius: 12,
-                  border: "1px solid var(--c-story-btn-border, rgba(0,0,0,0.08))",
+                  flex: 1, padding: "12px 0", borderRadius: 0,
+                  border: "none", boxShadow: "none",
                   background: "var(--c-story-btn-bg, rgba(255,255,255,0.5))", color: "var(--c-story-text, #3a3b3c)",
-                  fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
+                  fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
                 }}
               >
                 Clear
@@ -1463,12 +1549,12 @@ export function StoryApp({ onClose }: StoryAppProps) {
               <button
                 onClick={() => { applySessionUpdates({ customCSS: customCssDraft }); setCssModalOpen(false); }}
                 style={{
-                  flex: 1, padding: "12px 0", borderRadius: 12, border: "none",
+                  flex: 1, padding: "12px 0", borderRadius: 0, border: "none", boxShadow: "none",
                   background: "var(--c-story-send-bg-active, #dbe3ea)", color: "var(--c-story-send-color-active, #475569)",
-                  fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
+                  fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
                 }}
               >
-Apply
+                Apply
               </button>
             </div>
           </div>

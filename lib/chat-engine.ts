@@ -787,13 +787,21 @@ export async function sendLLMStreamRequest(
     const afterPlugins = await applyChatPluginLlmRequest(preset, messages, pluginPurpose);
     const effectivePreset = afterPlugins.preset;
     const originalOnDelta = callbacks?.onDelta;
-    const pluginCallbacks: ChatCompletionStreamCallbacks | undefined = callbacks ? {
+    const originalOnReasoningDelta = callbacks?.onReasoningDelta;
+    // Reasoning is collected so it can be prepended as a <think> block when the caller asks
+    // for it (story mode), the same as sendLLMRequest does on the non-streaming path.
+    let streamedReasoning = "";
+    const pluginCallbacks: ChatCompletionStreamCallbacks = {
         ...callbacks,
         onDelta: (text: string) => {
             emitChatPluginEvent("llm.streamChunk", { chunk: text, purpose: pluginPurpose });
             return originalOnDelta?.(text);
         },
-    } : undefined;
+        onReasoningDelta: (text: string) => {
+            streamedReasoning += text;
+            return originalOnReasoningDelta?.(text);
+        },
+    };
     const requestMessages = toLlmRequestMessages(afterPlugins.messages);
     const request = buildProviderRequest(config, effectivePreset, requestMessages, { stream: true });
     const requestBodyJson = JSON.stringify(request.body);
@@ -812,11 +820,16 @@ export async function sendLLMStreamRequest(
             const errorText = await response.text();
             throw new ChatEngineError(`API Stream Error ${response.status}: ${errorText}`);
         }
-        const { content: streamedContent, rawResponse } = await readSseStream(response, request.providerKind, pluginCallbacks ?? callbacks);
+        const { content: streamedContent, rawResponse } = await readSseStream(response, request.providerKind, pluginCallbacks);
         if (!streamedContent.trim()) {
             throw new ChatEngineError("No text delta was parsed from the streaming response.");
         }
         let rawOutput = stripHallucinatedTimestamps(streamedContent.trim());
+        // Same as sendLLMRequest: when the caller asks for it, put the reasoning in front of the
+        // text as a <think> block (used by story mode).
+        if (options?.includeReasoning && streamedReasoning) {
+            rawOutput = `<think>\n${streamedReasoning}\n</think>\n\n${rawOutput}`;
+        }
         rawOutput = await applyChatPluginLlmResponse(rawOutput, pluginPurpose);
 
         // Store API log entry — mirror sendLLMRequest so streaming calls also show up
@@ -861,6 +874,50 @@ export async function sendLLMStreamRequest(
     } finally {
         clearTimeout(llmTimeout);
         detachExternalAbort();
+    }
+}
+
+/**
+ * Same signature and return value as sendLLMRequest (the whole text at once), but the
+ * transport prefers streaming. iOS Safari times out a request that receives no response data
+ * for about 60 seconds, so a long non-streaming generation (story etc.) always fails on an
+ * iPhone; a stream sends data from the start and is never judged idle. The UI is unchanged:
+ * the text is still shown whole once it has all arrived.
+ * If nothing at all was received (the API or a relay does not support SSE, an HTTP error...)
+ * it falls back to sendLLMRequest once. If text or reasoning had already arrived, or the caller
+ * aborted, the error is thrown as-is, so one long generation is never billed twice.
+ * (upstream 7f05276)
+ */
+export async function sendLLMRequestPreferStream(
+    config: ApiConfig,
+    preset: PresetConfig | null,
+    messages: LLMMessage[],
+    regexes: RegexConfig[],
+    meta?: { characterName?: string; userName?: string },
+    options?: Parameters<typeof sendLLMRequest>[5],
+): Promise<string> {
+    let received = false;
+    let reasoning = "";
+    try {
+        const result = await sendLLMStreamRequest(config, preset, messages, regexes, meta, {
+            skipOutputRegex: options?.skipOutputRegex,
+            includeReasoning: options?.includeReasoning,
+            appId: options?.appId,
+            appTags: options?.appTags,
+            followUpCount: options?.followUpCount,
+            signal: options?.signal,
+        }, {
+            onDelta: () => { received = true; },
+            onReasoningDelta: (text: string) => { received = true; reasoning += text; },
+        });
+        if (reasoning) {
+            try { options?.onReasoning?.(reasoning); } catch { /* swallow callback errors; never break the main flow */ }
+        }
+        return result.content;
+    } catch (error) {
+        if (received || options?.signal?.aborted) throw error;
+        console.warn("[ChatEngine] streaming request received nothing, retrying once without streaming:", error);
+        return sendLLMRequest(config, preset, messages, regexes, meta, options);
     }
 }
 

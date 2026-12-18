@@ -1,6 +1,8 @@
 "use client";
 
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Loader2 } from "lucide-react";
+import { LanguageIcon } from "@heroicons/react/24/solid";
 import { marked } from "marked";
 import { translateReasoningText } from "@/lib/reasoning-translate";
 
@@ -76,8 +78,16 @@ function StoryFoldBlock({ label, content, scopeClass, children }: {
             <summary>
                 {label}
                 {canTranslate && !translation && (
-                    <button type="button" className="story-fold-translate-btn" onClick={handleTranslate}>
-                        {translating ? "Translating…" : "Translate"}
+                    <button
+                        type="button"
+                        className="story-fold-translate-btn story-fold-translate-icon"
+                        onClick={handleTranslate}
+                        aria-label={translating ? "Translating" : "Translate"}
+                        title={translating ? "Translating" : "Translate"}
+                    >
+                        {translating
+                            ? <Loader2 size={13} className="story-fold-icon-spin" aria-hidden="true" />
+                            : <LanguageIcon width={13} height={13} aria-hidden="true" />}
                     </button>
                 )}
                 {canTranslate && translation && (
@@ -274,6 +284,10 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
         // outer same-document div. height:auto collapses the height:100vh commonly seen in
         // generated pages back down to content height, keeping measurement and gesture chaining correct.
         //
+        // CSS transitions/animations are reported with an `anim` flag, and any user click or
+        // toggle sends `_rhr_act`, so the feedback-loop detector below can tell a real,
+        // user-triggered expansion from a vh feedback loop (upstream c87c031).
+        //
         // Two guards against a RATCHETING measurement, which showed up as a large blank gap
         // under the card (ported from upstream 7929e87):
         //  - documentElement.scrollHeight is deliberately NOT part of the max. The parent sets
@@ -282,7 +296,7 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
         //    and each measurement locks in the previous one.
         //  - a zero-width frame (display:none, or not laid out yet) measures garbage, so both
         //    measure() and send() bail out instead of reporting it.
-        const bridge = `<style>html,body{overflow:hidden!important;height:auto!important;min-height:0!important}</style><script>(function(){function measure(){var b=document.body;if(!b)return 0;if(window.innerWidth<50)return 0;var br=b.getBoundingClientRect();var h=Math.max(br.height,b.scrollHeight||0);for(var i=0;i<b.children.length;i++){var c=b.children[i];var r=c.getBoundingClientRect();if(r.width||r.height)h=Math.max(h,r.bottom-br.top,c.scrollHeight||0)}return Math.ceil(h)}function send(){var h=measure();if(!h)return;window.parent.postMessage({type:"_rhr",h:h},"*")}function schedule(){requestAnimationFrame(function(){send();requestAnimationFrame(send)})}window.addEventListener("load",schedule);window.addEventListener("resize",schedule);document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&e.target.closest("[data-action]");if(t){var a=t.getAttribute("data-action");if(a){e.preventDefault();e.stopPropagation();window.parent.postMessage({type:"_rhr_opt",text:a},"*")}}schedule()},true);document.addEventListener("toggle",schedule,true);document.addEventListener("transitionend",schedule,true);document.addEventListener("animationend",schedule,true);if(window.MutationObserver)new MutationObserver(schedule).observe(document.documentElement,{attributes:true,childList:true,subtree:true,characterData:true});if(window.ResizeObserver){var ro=new ResizeObserver(schedule);ro.observe(document.documentElement);if(document.body)ro.observe(document.body)}setTimeout(send,80);setTimeout(send,500);setTimeout(send,1600)})();<\/script>`;
+        const bridge = `<style>html,body{overflow:hidden!important;height:auto!important;min-height:0!important}</style><script>(function(){function measure(){var b=document.body;if(!b)return 0;if(window.innerWidth<50)return 0;var br=b.getBoundingClientRect();var h=Math.max(br.height,b.scrollHeight||0);for(var i=0;i<b.children.length;i++){var c=b.children[i];var r=c.getBoundingClientRect();if(r.width||r.height)h=Math.max(h,r.bottom-br.top,c.scrollHeight||0)}return Math.ceil(h)}var animCount=0,animUntil=0;function isAnim(){return animCount>0&&Date.now()<animUntil}function animStart(){animCount++;animUntil=Date.now()+2000;schedule()}function animStop(){if(animCount>0)animCount--;schedule()}function send(){var h=measure();if(!h)return;window.parent.postMessage({type:"_rhr",h:h,anim:isAnim()},"*")}function schedule(){requestAnimationFrame(function(){send();requestAnimationFrame(send)})}window.addEventListener("load",schedule);window.addEventListener("resize",schedule);document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&e.target.closest("[data-action]");if(t){var a=t.getAttribute("data-action");if(a){e.preventDefault();e.stopPropagation();window.parent.postMessage({type:"_rhr_opt",text:a},"*")}}window.parent.postMessage({type:"_rhr_act"},"*");schedule()},true);document.addEventListener("toggle",function(){window.parent.postMessage({type:"_rhr_act"},"*");schedule()},true);document.addEventListener("transitionrun",animStart,true);document.addEventListener("transitionend",animStop,true);document.addEventListener("transitioncancel",animStop,true);document.addEventListener("animationstart",animStart,true);document.addEventListener("animationend",animStop,true);document.addEventListener("animationcancel",animStop,true);if(window.MutationObserver)new MutationObserver(schedule).observe(document.documentElement,{attributes:true,childList:true,subtree:true,characterData:true});if(window.ResizeObserver){var ro=new ResizeObserver(schedule);ro.observe(document.documentElement);if(document.body)ro.observe(document.body)}setTimeout(send,80);setTimeout(send,500);setTimeout(send,1600)})();<\/script>`;
         // Default-font fallback: an iframe is its own document, so it cannot inherit the
         // story page's serif (--story-font) and falls back to the UA sans-serif. Injecting
         // a serif default at the very front of the document means a generated page's own
@@ -305,12 +319,21 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
         if (h.includes("</body>")) h = h.replace("</body>", bridge + "</body>");
         else h = h + bridge;
         return h;
-    }, [html, contained]);
+    }, [html, contained, serifIframeFallback]);
 
     useEffect(() => {
         const handler = (e: MessageEvent) => {
             if (!e.data || typeof e.data !== "object") return;
             if (iframeRef.current && e.source !== iframeRef.current.contentWindow) return;
+            // The user clicked inside the generated page: an accordion opening or a fold
+            // expanding is a growth the user caused, never a vh feedback loop (which has
+            // nothing to do with interaction). Clear the lock and the sample window so the
+            // growth that follows applies normally.
+            if (e.data.type === "_rhr_act") {
+                feedbackLockRef.current = null;
+                recentHeightsRef.current = [];
+                return;
+            }
             if (e.data.type === "_rhr" && typeof e.data.h === "number") {
                 const next = Math.max(e.data.h, 50);
                 const lock = feedbackLockRef.current;
@@ -321,6 +344,17 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
                     } else {
                         return; // while locked, ignore measurements that keep growing
                     }
+                }
+                // A CSS transition/animation is running: the content grows every frame in
+                // small, even steps -- exactly the shape of a vh feedback loop -- but it
+                // converges with the easing curve. Judging run-away on those frames would
+                // lock a 0.55s max-height transition after ~6 frames. Follow the measurement
+                // directly and clear the window so samples from before and after the
+                // transition cannot combine into a false positive.
+                if (e.data.anim === true) {
+                    recentHeightsRef.current = [];
+                    setHeight(next);
+                    return;
                 }
                 const recent = recentHeightsRef.current;
                 // The bridge fires several identical messages per change; dedupe before
@@ -340,8 +374,12 @@ function HtmlPageSegment({ html, onOptionSelect, htmlPageMode, serifIframeFallba
                     });
                 if (isRunaway) {
                     // The vh content wants to fill the viewport, so lock a near-full-screen
-                    // height rather than whatever small value it started from.
+                    // height rather than whatever small value it started from. Only story mode
+                    // has .story-stage; other hosts (Dwelling etc.) fall back to the outer
+                    // scroll container, then to the window -- using the whole window as the
+                    // viewport would lock a height taller than the container.
                     const viewport = iframeRef.current?.closest(".story-stage")?.clientHeight
+                        || iframeRef.current?.parentElement?.clientHeight
                         || (typeof window !== "undefined" ? window.innerHeight : 600);
                     const locked = Math.max(recent[0].h, Math.round(viewport * 0.68));
                     feedbackLockRef.current = locked;
@@ -402,7 +440,7 @@ export interface StoryHtmlRendererProps {
     serifIframeFallback?: boolean;
 }
 
-function StoryHtmlRendererInner({ content, messageId, onOptionSelect, htmlPageMode = "auto", serifIframeFallback }: StoryHtmlRendererProps) {
+function StoryHtmlRendererInner({ content, messageId, onOptionSelect, htmlPageMode = "auto", serifIframeFallback = false }: StoryHtmlRendererProps) {
     const segments = useMemo(() => splitContent(content), [content]);
     const scopeClass = `smsg-${messageId.slice(-8)}`;
     const containerRef = useRef<HTMLDivElement>(null);

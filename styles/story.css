@@ -1,12 +1,12 @@
 /* ═══ Story Mode Styles ═══ */
 /* Extracted from story-app.tsx inline styles */
 
-        /* === Story-page palette (paper / document aesthetic) === */
+        /* === Story page colours (Scrapbook / Minimalist Aesthetic) === */
         .story-app-shell {
           position: absolute;
           inset: 0;
           overflow: hidden;
-          /* Paper shadow: slightly solid at the edge, fading outwards, soft overall. */
+          /* Paper-like shadow: slightly firm at the edge, fading outward, soft overall */
           --story-paper-shadow:
             0 1px 3px rgba(0, 0, 0, 0.05),
             0 4px 10px rgba(0, 0, 0, 0.035),
@@ -15,12 +15,12 @@
             0 1px 3px rgba(0, 0, 0, 0.03),
             0 4px 10px rgba(0, 0, 0, 0.022),
             0 14px 30px rgba(0, 0, 0, 0.016);
-          /* Text colour: a soft dark grey, pencil-like — more texture than pure black. */
+          /* Text colour: a soft dark grey / pencil tone, warmer than pure black */
           color: var(--c-story-text, #3a3b3c);
-          /* Background: plain white by default; themes override it through the variables. */
+          /* Background: pure white (other themes override it through variables) */
           background:
             linear-gradient(160deg, var(--c-story-bg-top, #ffffff) 0%, var(--c-story-bg-mid, #ffffff) 60%, var(--c-story-bg-bottom, #ffffff) 100%);
-          /* Reads like a book: a serif face, used consistently across the whole story UI. */
+          /* Book-reading feel: a serif typeface, used across the whole UI */
           --story-font: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
           font-family: var(--story-font);
           -webkit-user-select: none;
@@ -28,8 +28,7 @@
           -webkit-touch-callout: none;
         }
 
-        /* Soft glows top and bottom, for a sense of air. Transparent by default; themes
-           in styles/tokens.css set --c-story-ornament to bring them back. */
+        /* Soft glows top and bottom, for a sense of air */
         .story-app-shell::before {
           content: "";
           position: absolute;
@@ -59,7 +58,7 @@
           flex-direction: column;
           z-index: 12;
           flex-shrink: 0;
-          /* Opaque bar with rounded bottom corners, echoing the composer. */
+          /* Opaque header with rounded bottom corners, echoing the composer */
           background: var(--c-story-bg-top, #ffffff);
           border-radius: 0 0 14px 14px;
           box-shadow:
@@ -100,7 +99,7 @@
           width: 36px;
           height: 36px;
           border-radius: 0;
-          /* White plate, grey icon: no border, no radius, paper shadow. */
+          /* White button, grey icon, no border or radius, paper shadow */
           border: none;
           outline: none;
           background: var(--c-story-bubble-bg, #ffffff);
@@ -115,16 +114,13 @@
           transform: scale(0.92);
           opacity: 0.85;
         }
-        /* .story-top-btn and .story-meta deliberately dropped from the night overrides:
-           both are flat now (no border, no shadow of their own), so a night-only shadow
-           would contradict the paper look rather than adapt it. Matches upstream. */
         [data-story-theme="night"] .story-character-chip,
         [data-story-theme="night"] .story-load-more-btn,
         [data-story-theme="night"] .story-bubble {
           box-shadow: none;
         }
 
-        /* 侧边栏及遮罩 */
+        /* Drawer and its overlay */
         .story-drawer-overlay {
           position: absolute;
           inset: 0;
@@ -147,7 +143,7 @@
             linear-gradient(180deg, var(--c-story-drawer-top, rgba(253, 253, 254, 0.98)), var(--c-story-drawer-bottom, rgba(248, 249, 250, 0.98)));
           border-left: none;
           overflow-x: hidden;
-          /* Paper shadow cast sideways. */
+          /* Sideways paper shadow */
           box-shadow:
             -2px 0 8px rgba(0, 0, 0, 0.04),
             -14px 0 32px rgba(0, 0, 0, 0.03);
@@ -166,16 +162,14 @@
           margin-bottom: 12px;
           font-weight: 600;
         }
-        /* Character picker: a three-column grid of round avatars with the name beneath.
-           Every rule here is scoped to a direct child of .story-character-list, because
-           .story-character-chip is a shared class -- see .story-tool-btn below. */
+        /* Character picker: three per row, round avatar with the name beneath */
         .story-character-list {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 16px 8px;
           overflow: hidden;
         }
-        .story-character-list > .story-character-chip {
+        .story-character-chip {
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -190,11 +184,11 @@
           box-shadow: none;
           transition: all 0.2s;
         }
-        .story-app-shell .story-character-list > .story-character-chip .ui-avatar {
+        .story-app-shell .story-character-chip .ui-avatar {
           border-radius: 999px;
           box-shadow: var(--story-paper-shadow-soft);
         }
-        .story-character-list > .story-character-chip[data-active="true"] .ui-avatar {
+        .story-character-chip[data-active="true"] .ui-avatar {
           box-shadow: 0 0 0 2px var(--c-story-heading, #1e293b);
         }
         .story-character-name {
@@ -210,8 +204,6 @@
           color: var(--c-story-heading, #1e293b);
           font-weight: 600;
         }
-        /* Drawer action button. Previously this reused .story-character-chip, which is why
-           the grid rules above are scoped -- the two looks have nothing in common now. */
         .story-tool-btn {
           width: 100%;
           padding: 12px 0;
@@ -236,8 +228,8 @@
         .story-css-box {
           width: 100%;
           min-height: 140px;
-          border-radius: 14px;
-          border: 1px solid var(--c-story-panel-border, rgba(255, 255, 255, 0.6));
+          border-radius: 0;
+          border: none;
           background: var(--c-story-css-box-bg, rgba(248, 250, 252, 0.6));
           color: var(--c-story-text, #3a3b3c);
           padding: 12px;
@@ -247,7 +239,7 @@
           box-shadow: inset 0 2px 6px rgba(0,0,0,0.02);
         }
 
-        /* === 核心：对话与排版区 === */
+        /* === Core: conversation and typesetting area === */
         .story-shell-inner {
           position: absolute;
           inset: 0;
@@ -262,19 +254,17 @@
           flex: 1;
           overflow-y: auto;
           overflow-x: hidden;
-          /* The paper's top edge runs up under the header and is covered by it. */
+          /* The top edge of the paper runs under the header and is covered by it */
           padding: 0 14px 0;
           scroll-behavior: smooth;
           /* Do not hand the scroll gesture to the outer page at the top/bottom: on iOS
-             the outer rubber-band drags fixed elements and the custom CSS layer with it,
-             which shows as flicker. */
+             the outer rubber-band drags fixed elements and the custom CSS layer with it, which flickers */
           overscroll-behavior: contain;
         }
         .story-stage-empty {
           padding-bottom: 48px;
         }
-        /* One long card: the reading card and the body text sit on this same sheet,
-           with the header and composer floating above it. */
+        /* One long card: the reading card and the text sit on this sheet, header and composer float above it */
         .story-stage-inner {
           max-width: 680px;
           margin: 0 auto;
@@ -285,11 +275,11 @@
           box-sizing: border-box;
           background: var(--c-story-bubble-bg, #ffffff);
           box-shadow: var(--story-paper-shadow);
-          /* Top padding compensates for the header height so the text does not move. */
+          /* Top padding makes room for the header so the text stays in place */
           padding: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 36px) 22px 150px;
         }
         
-        /* Reading area at the top: part of the same long card, not a card of its own. */
+        /* Reading card at the top: on the same long sheet as the text, no longer a separate card */
         .story-meta {
           position: relative;
           margin: 0 0 8px;
@@ -299,8 +289,6 @@
           border: none;
           box-shadow: none;
         }
-        /* The washi-tape strip that used to pin .story-meta down is gone: the reading
-           area is part of the long sheet now, so a piece of tape pins nothing. */
         .story-meta-layout {
           display: flex;
           gap: 20px;
@@ -311,18 +299,17 @@
           height: 120px;
           flex-shrink: 0;
           background: var(--c-story-cover-bg, #f1f5f9);
-          border-radius: 4px;
+          border-radius: 0;
           overflow: hidden;
           position: relative;
-          box-shadow: 0 4px 10px rgba(0,0,0,0.08);
-          border: 3px solid var(--c-story-cover-border, #fff);
+          box-shadow: var(--story-paper-shadow);
+          border: none;
         }
         .story-meta-cover img {
           width: 100%; height: 100%; object-fit: cover;
           filter: contrast(0.95) brightness(1.05); /* faded, Japanese-photobook look */
         }
-        /* Fallback cover when the character has no avatar: a flat light grey plate with
-           the initial, a rule, and STORY beneath — quieter than a tinted accent block. */
+        /* Grey fallback cover when there is no avatar: plain plate with the serif initial, like a bare book cover */
         .story-meta-cover-fallback {
           width: 100%;
           height: 100%;
@@ -408,24 +395,24 @@
           min-width: 112px;
           height: 42px;
           border: 0;
-          border-radius: 999px;
+          border-radius: 0;
           background: var(--c-story-text, #111827);
           color: #fff;
           font-size: calc(14px*var(--app-text-scale,1));
           font-weight: 700;
-          box-shadow: 0 12px 24px rgba(15, 23, 42, 0.14);
+          box-shadow: var(--story-paper-shadow);
         }
         .story-load-more-btn {
           appearance: none;
-          border: 1px solid var(--c-story-panel-border, rgba(148, 163, 184, 0.16));
-          background: var(--c-story-panel, rgba(255, 255, 255, 0.5));
+          border: none;
+          background: var(--c-story-bubble-bg, #ffffff);
           color: var(--c-story-sub, #94a3b8);
           width: fit-content;
           max-width: calc(100% - 32px);
           align-self: center;
           min-height: 30px;
           padding: 6px 14px;
-          border-radius: 999px;
+          border-radius: 0;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -435,7 +422,7 @@
           line-height: 1.25;
           cursor: pointer;
           white-space: nowrap;
-          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.02), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+          box-shadow: var(--story-paper-shadow-soft);
           transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
         }
         .story-load-more-btn:active {
@@ -448,9 +435,7 @@
           flex: 0 0 auto;
         }
 
-        /* 气泡流排版 */
-        /* The header now sits ABOVE the bubble, so the row stacks rather than
-           placing the avatar beside it. */
+        /* Message layout: header row (avatar + name/date) on top, full-width text below */
         .story-row {
           display: flex;
           flex-direction: column;
@@ -461,37 +446,20 @@
           user-select: none;
           -webkit-touch-callout: none;
         }
-        /* The bare `.story-row[data-role="user"] { flex-direction: row-reverse }` is gone:
-           it flipped the old avatar-beside-bubble layout, and would now override the
-           column stacking above. Right-alignment for user messages is handled inside the
-           header instead, by .story-msg-head / .story-msg-meta below. */
-        /* 富文本内容禁用原生选中，避免长按手势误触发 */
-        .story-richtext {
-          -webkit-user-select: none;
-          user-select: none;
-          -webkit-touch-callout: none;
-        }
-        .story-avatar-wrap {
-          width: 38px;
-          flex: 0 0 38px;
-        }
-        .story-bubble-wrap {
-          flex: 1;
-          min-width: 0;
-          display: flex;
-          flex-direction: column;
-        }
-        
-        /* Avatars become square paper chips to match the rest of the page; the letter
-           fallback sits on white rather than a tinted plate. */
+        /* Avatars in story are square paper chips to match the page; the letter fallback sits on white */
         .story-app-shell .ui-avatar {
           border-radius: 0;
           box-shadow: var(--story-paper-shadow-soft);
           background: var(--c-story-bubble-bg, #ffffff);
           color: var(--c-story-sub, #94a3b8);
         }
-
-        /* Message header: avatar beside a two-line name/date column. */
+        /* Disable native selection in rich text so a long press does not trigger it by accident */
+        .story-richtext {
+          -webkit-user-select: none;
+          user-select: none;
+          -webkit-touch-callout: none;
+        }
+        /* Header row: character avatar left, name/date to its right; mirrored for the user */
         .story-msg-head {
           display: flex;
           align-items: center;
@@ -499,6 +467,10 @@
         }
         .story-row[data-role="user"] .story-msg-head {
           flex-direction: row-reverse;
+        }
+        .story-avatar-wrap {
+          width: 38px;
+          flex: 0 0 38px;
         }
         .story-msg-meta {
           display: flex;
@@ -520,9 +492,16 @@
           color: var(--c-story-sub, #94a3b8);
           letter-spacing: 0.05em;
         }
+        .story-bubble-wrap {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        }
         
-        /* 气泡卡片：不再像传统的微信气泡，而是像拍立得、剪贴报 */
-        /* Body text: transparent, dissolved into the long card — just words on paper. */
+
+        /* Bubble: not a chat-app bubble but more like a polaroid or a clipping */
+        /* Text block: transparent, just words on the long sheet */
         .story-bubble {
           border-radius: 0;
           padding: 0;
@@ -537,15 +516,6 @@
           border: none;
           box-shadow: none;
         }
-        
-        .story-row[data-role="assistant"] .story-bubble {
-          border-top-left-radius: 2px; /* 气泡尖角暗示 */
-        }
-        .story-row[data-role="user"] .story-bubble {
-          border-top-right-radius: 2px;
-          background: var(--c-story-bubble-user, #f8fafc); /* 用户稍微有一点不同颜色的底纸 */
-          color: var(--c-story-text-user, #475569);
-        }
         .story-row[data-role="system"] {
           justify-content: center;
         }
@@ -557,21 +527,23 @@
           border: none;
           box-shadow: none;
           padding: 8px;
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(11.5px*var(--app-text-scale,1));
           color: var(--c-story-sub, #94a3b8);
-          text-align: center;
-          font-style: italic;
+          text-align: left;
+          font-style: normal;
         }
-        /* NOTE: with the bubble flattened above, this sets what the base rule already
-           does, so the "hide bubble" toggle in the drawer is currently a no-op. Upstream
-           deleted that toggle outright; it is kept here pending a decision, rather than
-           removing a control users may rely on. See lib/story-storage.ts hideBubble. */
-        .story-row[data-hide-bubble="true"] .story-bubble {
-          padding: 0; border: none; background: transparent; box-shadow: none;
+        /* Rich text inside system messages (errors etc.) follows the small-print style:
+           stop .story-richtext's 14px / justify / first-line indent from taking over */
+        .story-row[data-role="system"] .story-richtext {
+          font-size: calc(11.5px*var(--app-text-scale,1));
+          text-align: left;
+          line-height: 1.7;
         }
-        /* === 底部输入框 === */
-        /* Composer sits flush to the bottom edge, rounded on its top corners only,
-           echoing the header. */
+        .story-row[data-role="system"] .story-richtext p {
+          text-indent: 0;
+          margin: 0.4em 0;
+        }
+        /* === Composer (fixed to the bottom, no radius) === */
         .story-composer {
           position: absolute;
           left: 0;
@@ -581,8 +553,9 @@
           background: var(--c-story-input-bar, var(--c-story-meta-bg, #ffffff));
           border: none;
           min-height: 52px;
+          /* Rounded top corners only */
           border-radius: 14px 14px 0 0;
-          /* Soft shadow cast upwards. */
+          /* Soft shadow spreading upward */
           box-shadow:
             0 -2px 8px rgba(0, 0, 0, 0.022),
             0 -8px 20px rgba(0, 0, 0, 0.014);
@@ -594,10 +567,6 @@
         }
         .story-composer:focus-within {
           background: var(--c-story-input-bar-focus, var(--c-story-meta-bg, #ffffff));
-          box-shadow: 
-            0 1px 1px rgba(0,0,0,0.02),
-            0 4px 10px rgba(0,0,0,0.018),
-            1px 8px 14px rgba(0,0,0,0.022);
         }
         .story-composer textarea {
           flex: 1;
@@ -612,11 +581,11 @@
           overflow-y: auto;
           background: var(--c-story-input-inner, rgba(248, 250, 252, 0.78));
           color: var(--c-story-text, #3a3b3c);
-          font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+          font-family: inherit;
           font-size: calc(14px*var(--app-text-scale,1));
           line-height: 20px;
           padding: 7px 12px;
-          border-radius: 13px;
+          border-radius: 0;
           box-shadow: none;
           appearance: none;
           -webkit-appearance: none;
@@ -625,50 +594,47 @@
           background: var(--c-story-input-inner-focus, rgba(248, 250, 252, 0.94));
         }
         .story-composer textarea::placeholder {
-          color: var(--c-story-placeholder, #94a3b8);
+          /* Placeholder: smaller and lighter */
+          font-size: calc(12px*var(--app-text-scale,1));
+          color: color-mix(in srgb, var(--c-story-placeholder, #94a3b8) 55%, transparent);
           font-weight: 300;
         }
         .story-send-btn {
           width: 38px;
           height: 38px;
           flex-shrink: 0;
-          border-radius: 12px;
+          border-radius: 0;
           border: none;
-          background: var(--c-story-send-bg, var(--c-story-input-inner, rgba(241, 245, 249, 0.9)));
-          color: var(--c-story-send-color, #94a3b8);
+          outline: none;
+          /* White button, grey icon, paper shadow */
+          background: var(--c-story-bubble-bg, #ffffff);
+          color: var(--c-story-sub, #94a3b8);
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          box-shadow: none;
+          box-shadow: var(--story-paper-shadow-soft);
           transition: transform 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, background 0.16s ease;
         }
         .story-send-btn:not(:disabled) {
-          background: var(--c-story-send-bg-active, #dbe3ea);
-          color: var(--c-story-send-color-active, #475569);
-          box-shadow: 0 4px 10px color-mix(in srgb, var(--c-story-send-bg-active, #dbe3ea) 34%, transparent);
+          background: var(--c-story-bubble-bg, #ffffff);
+          color: var(--c-story-sub, #94a3b8);
         }
         .story-send-btn:not(:disabled):hover {
           transform: translateY(-1px);
-          box-shadow: 0 6px 14px color-mix(in srgb, var(--c-story-send-bg-active, #dbe3ea) 42%, transparent);
+          color: var(--c-story-text-light, #64748b);
         }
         .story-send-btn:not(:disabled):active {
           transform: translateY(0) scale(0.96);
-          box-shadow: 0 3px 8px color-mix(in srgb, var(--c-story-send-bg-active, #dbe3ea) 32%, transparent);
         }
         .story-send-btn.is-generating:not(:disabled) {
-          background: var(--c-story-send-bg-active, #dbe3ea);
-          color: var(--c-story-send-color-active, #475569);
-          box-shadow: 0 4px 10px color-mix(in srgb, var(--c-story-send-bg-active, #dbe3ea) 34%, transparent);
-        }
-        .story-send-btn.is-generating:not(:disabled):hover {
-          box-shadow: 0 6px 14px color-mix(in srgb, var(--c-story-send-bg-active, #dbe3ea) 42%, transparent);
+          background: var(--c-story-bubble-bg, #ffffff);
+          color: var(--c-story-sub, #94a3b8);
         }
         .story-send-btn:disabled {
           opacity: 0.48;
-          box-shadow: none;
         }
         .story-send-icon {
-          stroke-width: 2.25;
+          display: block;
         }
         .story-generating-head {
           transition: opacity 0.18s ease;
@@ -714,36 +680,34 @@
           }
         }
 
-        /* === 富文本排版 (Typography Aesthetic) === */
+        /* === Rich-text typesetting (Typography Aesthetic) === */
         .story-richtext {
-          font-size: calc(15px*var(--app-text-scale,1));
+          font-size: calc(14px*var(--app-text-scale,1));
           overflow-x: hidden;
           overflow-wrap: anywhere;
+          text-align: justify;
         }
         .story-richtext p {
-          margin: 0.6em 0;
-          text-indent: 2em; /* first-line indent, book typography */
+          margin: 1.1em 0;
+          text-indent: 2em; /* two-character first-line indent, book typesetting */
         }
-        /* no first-line indent inside quotes or list items */
+        /* No first-line indent for paragraphs inside quotes and lists */
         .story-richtext blockquote p,
         .story-richtext li p {
           text-indent: 0;
         }
-        /* Never indent inside a fold block (chain-of-thought and the like): AI thinking
-           text is inconsistent about blank lines, so an indent that comes and goes reads
-           as mess rather than as typography. */
+        /* No first-line indent inside fold blocks (reasoning etc.):
+           reasoning text uses blank lines inconsistently, so indents would appear and vanish at random */
         .story-fold-block__content p,
         .story-summary-fold__content p {
           text-indent: 0;
         }
-        /* Indent placeholder for the line after a single <br>, injected by the renderer.
-           text-indent only applies to a paragraph's first line, and no browser implements
-           the `each-line` keyword, so a 2em inline-block stands in for it. */
+        /* Indent placeholder after a single line break (<br>), injected by the renderer */
         .story-richtext .story-br-indent {
           display: inline-block;
           width: 2em;
         }
-        /* Keep fold blocks and system messages flush left; collapse the placeholder. */
+        /* Inside fold blocks and system messages keep lines flush: placeholder width zero */
         .story-fold-block__content .story-br-indent,
         .story-summary-fold__content .story-br-indent,
         .story-row[data-role="system"] .story-br-indent {
@@ -759,9 +723,9 @@
           display: none;
         }
         
-        /* 强化强调样式 */
+        /* Stronger emphasis */
         .story-richtext strong, .story-richtext b {
-          font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          font-family: inherit;
           font-weight: 600;
           color: var(--c-story-heading, #0f172a);
           background: linear-gradient(transparent 65%, var(--c-story-bold-highlight, rgba(148,163,184,0.2)) 65%);
@@ -773,7 +737,7 @@
           letter-spacing: 0.03em;
         }
 
-        /* 引用语 */
+        /* Quotations */
         .story-richtext blockquote {
           margin: 1.2em 0;
           padding: 8px 16px;
@@ -783,7 +747,7 @@
           font-family: var(--story-font, serif);
           font-size: calc(14px*var(--app-text-scale,1));
           line-height: 1.8;
-          border-radius: 0 8px 8px 0;
+          border-radius: 0;
         }
         .story-richtext blockquote p { margin: 0.3em 0; }
         
@@ -800,7 +764,7 @@
           font-weight: 600;
         }
         .story-richtext h1 { font-size: 1.4em; }
-        .story-richtext h2 { font-size: 1.2em; text-align: center; } /* H2 居中，适合做章节标题 */
+        .story-richtext h2 { font-size: 1.2em; text-align: center; } /* H2 centred, suits chapter titles */
         .story-richtext h3 { font-size: 1.1em; }
         
         .story-richtext ul, .story-richtext ol {
@@ -818,9 +782,9 @@
           border-spacing: 0;
           font-size: calc(13px*var(--app-text-scale,1));
           margin: 1em 0;
-          border-radius: 8px;
+          border-radius: 0;
           overflow: hidden;
-          border: 1px solid rgba(0,0,0,0.04);
+          box-shadow: var(--story-paper-shadow-soft);
         }
         .story-richtext th,
         .story-richtext td {
@@ -840,8 +804,9 @@
           max-width: 100%;
           background: var(--c-story-code-bg, #f8fafc);
           padding: 12px 16px;
-          border-radius: 8px;
-          border: 1px solid rgba(0,0,0,0.03);
+          border-radius: 0;
+          border: none;
+          box-shadow: var(--story-paper-shadow-soft);
           font-size: calc(13px*var(--app-text-scale,1));
         }
         .story-richtext code {
@@ -849,19 +814,18 @@
           font-size: 0.9em;
           background: var(--c-story-code-bg, #f8fafc);
           padding: 0.2em 0.4em;
-          border-radius: 4px;
+          border-radius: 0;
           color: var(--c-story-code-color, #0f172a);
         }
         .story-richtext img {
           max-width: 100%;
           height: auto;
-          border-radius: 6px;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+          border-radius: 0;
+          box-shadow: var(--story-paper-shadow);
           margin: 0.5em 0;
         }
         
-        /* === 折叠块 (思维链等) === */
-        /* Fold blocks read as a footnote on the page rather than a boxed panel. */
+        /* === Fold blocks (reasoning etc.): styled like a book footnote === */
         .story-fold-block,
         .story-summary-fold {
           margin: 2.2em 0;
@@ -885,7 +849,7 @@
           color: var(--c-story-sub, #94a3b8);
           user-select: none;
         }
-        /* Fine dotted rules either side of the label, replacing the old ▸ marker. */
+        /* Fine dotted rules either side of the label */
         .story-fold-block > summary::before,
         .story-fold-block > summary::after,
         .story-summary-fold > summary::before,
@@ -898,7 +862,7 @@
         .story-summary-fold > summary::-webkit-details-marker {
           display: none;
         }
-        /* Once open, a second dotted rule below, so the content sits between two lines. */
+        /* When open, another dotted rule at the bottom so the content sits between two */
         .story-fold-block[open]::after,
         .story-summary-fold[open]::after {
           content: "";
@@ -917,13 +881,27 @@
           float: right;
           margin-left: 8px;
           padding: 1px 8px;
-          border: 1px solid var(--c-story-border, rgba(100, 116, 139, 0.3));
-          border-radius: 999px;
+          border: none;
+          border-radius: 0;
           background: none;
           cursor: pointer;
           font-size: calc(10px*var(--app-text-scale,1));
           letter-spacing: 0.05em;
           color: var(--c-story-sub, #94a3b8);
+        }
+        /* Icon translate button: a bare icon, no border */
+        .story-fold-translate-icon {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 3px;
+          line-height: 0;
+        }
+        @keyframes story-fold-spin {
+          to { transform: rotate(360deg); }
+        }
+        .story-fold-icon-spin {
+          animation: story-fold-spin 0.9s linear infinite;
         }
         .story-fold-view-switch {
           float: right;
@@ -935,8 +913,8 @@
           margin-left: 0;
         }
         .story-fold-translate-btn[data-active] {
-          color: var(--c-story-accent, #e5484d);
-          border-color: currentColor;
+          color: var(--c-story-heading, #1e293b);
+          font-weight: 600;
         }
         .story-fold-translation {
           margin-bottom: 12px;
@@ -988,8 +966,10 @@
           gap: 6px;
           padding: 4px 0;
           background: var(--ctx-menu-bg, #2c2c2c);
-          border-radius: 8px;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+          border-radius: 0;
+          box-shadow:
+            0 2px 8px rgba(0, 0, 0, 0.12),
+            0 10px 26px rgba(0, 0, 0, 0.08);
           white-space: nowrap;
         }
         .story-ctx-btn {
@@ -1017,9 +997,9 @@
           border-bottom: 6px solid var(--ctx-menu-bg, #2c2c2c);
         }
         .story-inline-edit { display: flex; flex-direction: column; gap: 4px; width: 100%; }
-        /* 纯 CSS 自适应高度：隐藏镜像 ::after 与 textarea 叠在同一格，
-           镜像随内容自然撑高。打字过程零 JS 高度写入——逐键改 style.height
-           在 iOS 上会导致光标绘制错位和"把光标卷进视野"的自动滚动。 */
+        /* Pure-CSS auto height: a hidden ::after mirror shares the textarea's grid cell and
+             grows with the content. No JS height writes while typing -- changing style.height
+             on every key on iOS misdraws the caret and triggers "scroll caret into view" jumps. */
         .story-grow-wrap { display: grid; width: 100%; }
         .story-grow-wrap::after {
           content: attr(data-value) " ";
@@ -1039,7 +1019,7 @@
         .story-inline-edit-actions { display: flex; justify-content: flex-end; gap: 8px; }
         .story-inline-edit-btn {
           background: none; border: none; cursor: pointer;
-          font-size: calc(12px*var(--app-text-scale,1)); padding: 2px 8px; border-radius: 4px;
+          font-size: calc(12px*var(--app-text-scale,1)); padding: 2px 8px; border-radius: 0;
           color: var(--c-story-sub, rgba(95, 82, 61, 0.72));
         }
         .story-inline-edit-btn-save { color: var(--c-story-accent, #7c6844); font-weight: 500; }
