@@ -204,10 +204,26 @@ export function loadStorySessions(): StorySession[] {
     .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
 }
 
+/**
+ * Sort key for a story message's position: its timestamp WITHOUT the year (month, day, time).
+ * Story messages are ordered by date and time but not by year, so a user moving the clock
+ * between years with Time Control (a turn sent in 2033, the next one in 2027) still sees the
+ * later turn below the earlier one. The stored timestamp and the shown time are unchanged.
+ * Known trade-off: across a real December -> January boundary the new turns sort to the top.
+ */
+export function storyMessageOrderKey(createdAt: string | undefined): string {
+  const value = createdAt || "";
+  return /^\d{4}-/.test(value) ? value.slice(5) : value;
+}
+
+export function compareStoryMessageOrder(a: Pick<StoryMessage, "createdAt">, b: Pick<StoryMessage, "createdAt">): number {
+  return storyMessageOrderKey(a.createdAt).localeCompare(storyMessageOrderKey(b.createdAt));
+}
+
 export function loadStoryMessages(sessionId: string): StoryMessage[] {
   return _messagesCache
     .filter((message) => message.sessionId === sessionId)
-    .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+    .sort(compareStoryMessageOrder);
 }
 
 export function createOrGetStorySession(characterId: string): StorySession {
@@ -383,12 +399,12 @@ export function deleteStoryMessage(messageId: string): void {
     storyDb.messages.delete(messageId).catch(() => undefined);
 }
 
-/** Delete a message and all messages after it (by createdAt in same session) */
+/** Delete a message and all messages after it in the same session (story order: date and time, not year) */
 export function deleteStoryMessagesFrom(sessionId: string, messageId: string): void {
     const msg = _messagesCache.find(m => m.id === messageId);
     if (!msg) return;
     const idsToDelete = _messagesCache
-        .filter(m => m.sessionId === sessionId && m.createdAt >= msg.createdAt)
+        .filter(m => m.sessionId === sessionId && compareStoryMessageOrder(m, msg) >= 0)
         .map(m => m.id);
     _messagesCache = _messagesCache.filter(m => !idsToDelete.includes(m.id));
     storyDb.messages.bulkDelete(idsToDelete).catch(() => undefined);
@@ -442,7 +458,7 @@ export function loadStoryProjectionEntries(
   });
   if (sessions.length === 0) return [];
   const messages = sessions.flatMap((session) => loadStoryMessages(session.id))
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    .sort(compareStoryMessageOrder);
   const projections: StoryProjectionEntry[] = [];
 
   for (let i = 0; i < messages.length; i++) {
