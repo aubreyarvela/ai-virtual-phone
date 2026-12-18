@@ -1,0 +1,1498 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>萌宠同行日记</title>
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      overflow: hidden;
+      font-family: "Trebuchet MS", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: #ffe8f2;
+      color: #553342;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input {
+      font: inherit;
+    }
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+    .game-screen {
+      min-height: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      padding: var(--ai-phone-game-safe-top, 88px) 12px var(--ai-phone-game-safe-bottom, 20px);
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255,255,255,.9) 0 8px, transparent 9px),
+        radial-gradient(circle at 80% 10%, rgba(255,255,255,.65) 0 5px, transparent 6px),
+        linear-gradient(180deg, #fff2ba 0%, #ffd7ec 48%, #d9f3ff 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: .06em;
+      color: #7b4860;
+      text-shadow: 2px 2px 0 #fff;
+    }
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border: 3px solid #8f5570;
+      border-radius: 999px;
+      background: rgba(255,255,255,.72);
+      box-shadow: 0 4px 0 rgba(143,85,112,.18);
+      font-weight: 900;
+    }
+    .coin-pill img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+    .panel {
+      border: 3px solid #8f5570;
+      border-radius: 18px;
+      background: rgba(255,255,255,.74);
+      box-shadow: 0 6px 0 rgba(143,85,112,.16), inset 0 0 0 2px rgba(255,255,255,.7);
+      padding: 10px;
+    }
+    .scroll {
+      overflow: auto;
+      min-height: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    .hidden {
+      display: none !important;
+    }
+    .btn {
+      min-height: 42px;
+      padding: 8px 12px;
+      border: 3px solid #8f5570;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fff8ca, #ffc9df);
+      color: #633a4d;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #c8789b;
+    }
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #c8789b;
+    }
+    .btn.secondary {
+      background: linear-gradient(180deg, #e7f8ff, #cbeeff);
+      box-shadow: 0 4px 0 #8bb8cf;
+    }
+    .btn.danger {
+      background: linear-gradient(180deg, #ffe5e5, #ffb7c8);
+    }
+    .btn.small {
+      min-height: 34px;
+      padding: 5px 9px;
+      border-radius: 11px;
+      font-size: 13px;
+    }
+    .btn:disabled {
+      opacity: .5;
+      filter: grayscale(.25);
+    }
+    .grid {
+      display: grid;
+      gap: 8px;
+    }
+    .adopt-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding-bottom: 10px;
+    }
+    .pet-card {
+      padding: 8px;
+      text-align: center;
+      border: 3px solid #d790aa;
+      border-radius: 18px;
+      background: rgba(255,255,255,.68);
+      box-shadow: 0 4px 0 rgba(215,144,170,.24);
+    }
+    .pet-card img {
+      height: 104px;
+      max-width: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 5px 0 rgba(128,70,94,.16));
+    }
+    .pet-card b {
+      display: block;
+      margin: 4px 0 2px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #fff2ba;
+      color: #8a5870;
+      font-size: 12px;
+      font-weight: 900;
+      border: 2px solid rgba(143,85,112,.22);
+    }
+    .name-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .name-row input {
+      flex: 1;
+      min-width: 0;
+      border: 3px solid #d790aa;
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: rgba(255,255,255,.8);
+      color: #553342;
+      outline: none;
+      font-weight: 800;
+    }
+    .home-layout {
+      min-height: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pet-stage {
+      position: relative;
+      flex: 1;
+      min-height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,.1)),
+        radial-gradient(ellipse at 50% 86%, rgba(143,85,112,.18) 0 28%, transparent 29%);
+    }
+    .pet-main {
+      max-height: 78%;
+      max-width: 88%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 0 rgba(107,63,82,.16));
+      animation: bob 2.4s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+    @keyframes bob {
+      0%,100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-5px) scale(1.015); }
+    }
+    .bubble {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      padding: 8px 10px;
+      border: 3px solid #8f5570;
+      border-radius: 16px;
+      background: rgba(255,255,255,.88);
+      color: #633a4d;
+      font-weight: 900;
+      font-size: 13px;
+      box-shadow: 0 4px 0 rgba(143,85,112,.16);
+      z-index: 3;
+      white-space: pre-line;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+    .stat {
+      display: grid;
+      grid-template-columns: 58px 1fr 36px;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .bar {
+      height: 14px;
+      border: 2px solid #8f5570;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,.62);
+    }
+    .bar span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      transition: width .25s ease;
+    }
+    .mood { background: linear-gradient(90deg, #ff9bc2, #ffd36a); }
+    .clean { background: linear-gradient(90deg, #7ddcff, #b9f6ff); }
+    .hunger { background: linear-gradient(90deg, #b6ef8d, #fff07a); }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+    }
+    .meta div {
+      padding: 6px;
+      border-radius: 12px;
+      background: rgba(255,255,255,.62);
+      border: 2px solid rgba(143,85,112,.18);
+    }
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .action-grid .btn {
+      padding: 7px 4px;
+      font-size: 12px;
+      min-height: 43px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tabs .btn {
+      font-size: 12px;
+      padding: 7px 2px;
+      min-height: 38px;
+    }
+    .shop-grid {
+      grid-template-columns: 1fr;
+    }
+    .shop-item {
+      display: grid;
+      grid-template-columns: 54px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border: 3px solid rgba(143,85,112,.35);
+      border-radius: 16px;
+      background: rgba(255,255,255,.56);
+    }
+    .shop-item img {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+    }
+    .shop-item b {
+      display: block;
+      font-size: 14px;
+    }
+    .shop-item small {
+      display: block;
+      color: #8a5870;
+      font-weight: 800;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+    .inventory {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .inventory span {
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.62);
+      border: 2px solid rgba(143,85,112,.22);
+    }
+    .work-board {
+      display: grid;
+      gap: 8px;
+    }
+    .work-info {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .stock-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+    }
+    .stock {
+      min-height: 46px;
+      border: 3px solid rgba(143,85,112,.38);
+      border-radius: 12px;
+      background: rgba(255,255,255,.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stock.selected {
+      outline: 4px solid #ffd36a;
+      background: #fff8ca;
+    }
+    .stock img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+    }
+    .shelves {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .shelf {
+      min-height: 78px;
+      border: 3px solid #a56880;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,.76), rgba(255,220,235,.72));
+      padding: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      flex-wrap: wrap;
+      box-shadow: inset 0 -6px 0 rgba(143,85,112,.12);
+    }
+    .shelf.bad {
+      animation: shake .25s ease;
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+    .shelf img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+    .map-stage {
+      position: relative;
+      min-height: 0;
+      flex: 1;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 3px solid #8f5570;
+      background: #cfefff;
+    }
+    .map-bg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .walker {
+      position: absolute;
+      bottom: 16px;
+      object-fit: contain;
+      filter: drop-shadow(0 5px 0 rgba(78,48,62,.18));
+    }
+    .walker.player {
+      left: 18px;
+      height: 100px;
+    }
+    .walker.companion {
+      right: 18px;
+      height: 102px;
+    }
+    .walker.pet {
+      left: 50%;
+      transform: translateX(-50%);
+      height: 92px;
+      max-width: 42%;
+    }
+    .event-card {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      top: 10px;
+      padding: 10px;
+      border: 3px solid #8f5570;
+      border-radius: 16px;
+      background: rgba(255,255,255,.88);
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.45;
+      box-shadow: 0 5px 0 rgba(143,85,112,.16);
+      white-space: pre-line;
+    }
+    .role-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .role-card {
+      display: grid;
+      grid-template-columns: 48px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border-radius: 16px;
+      border: 3px solid rgba(143,85,112,.28);
+      background: rgba(255,255,255,.58);
+    }
+    .role-card img {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid #d790aa;
+      background: #fff;
+    }
+    .toast {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: calc(var(--ai-phone-game-safe-bottom, 20px) + 12px);
+      z-index: 50;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 3px solid #8f5570;
+      background: rgba(255,255,255,.92);
+      color: #633a4d;
+      box-shadow: 0 6px 0 rgba(143,85,112,.18);
+      font-size: 13px;
+      font-weight: 900;
+      text-align: center;
+    }
+    .choice-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .empty {
+      text-align: center;
+      padding: 18px 10px;
+      font-weight: 900;
+      color: #8a5870;
+    }
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(85,51,66,.35);
+      backdrop-filter: blur(3px);
+    }
+    .modal-box {
+      width: min(360px, 100%);
+      border: 3px solid #8f5570;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #fffdf2, #ffe1ee);
+      box-shadow: 0 10px 0 rgba(143,85,112,.18);
+      padding: 16px;
+    }
+    .modal-box h3 {
+      margin: 0 0 8px;
+      color: #7b4860;
+    }
+    .modal-box p {
+      margin: 0 0 10px;
+      color: #8a5870;
+      font-size: 13px;
+      line-height: 1.5;
+      font-weight: 800;
+    }
+    .modal-box input {
+      width: 100%;
+      border: 3px solid #d790aa;
+      border-radius: 12px;
+      padding: 9px 10px;
+      background: rgba(255,255,255,.92);
+      color: #553342;
+      outline: none;
+      font-weight: 900;
+    }
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .end-card {
+      text-align: center;
+      line-height: 1.55;
+      font-weight: 900;
+    }
+    .end-card h3 {
+      margin: 0 0 8px;
+      color: #7b4860;
+    }
+    .end-card p {
+      margin: 0 0 10px;
+      color: #8a5870;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="game-screen">
+    <div class="topbar">
+      <div class="title">萌宠同行日记</div>
+      <div class="coin-pill"><img id="coinIcon" alt="" /> <span id="coinText">0</span></div>
+    </div>
+
+    <section id="roleScreen" class="panel scroll hidden">
+      <h3 style="margin:0 0 8px;">选择陪你养宠的角色</h3>
+      <div id="roleList" class="role-list"></div>
+      <div class="choice-row" style="margin-top:10px;">
+        <button class="btn secondary" id="skipRoleBtn">先自己玩</button>
+        <button class="btn" id="reloadRoleBtn">刷新角色</button>
+      </div>
+    </section>
+
+    <section id="adoptScreen" class="scroll hidden">
+      <div class="panel">
+        <b>请选择想领养的宠物种类</b>
+        <div style="font-size:12px;font-weight:800;color:#8a5870;margin-top:4px;">性别和魅力值会随机生成，名字可以自己起。</div>
+      </div>
+      <div id="petGrid" class="grid adopt-grid" style="margin-top:8px;"></div>
+    </section>
+
+    <section id="homeScreen" class="home-layout hidden">
+      <div class="panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div>
+            <b id="petNameText">小宠物</b>
+            <span class="tag" id="petSpeciesText">宠物</span>
+          </div>
+          <button class="btn small secondary" id="renameBtn">改名</button>
+        </div>
+        <div class="meta" style="margin-top:8px;">
+          <div>性别：<span id="genderText">?</span></div>
+          <div>魅力：<span id="charmText">0</span></div>
+          <div>第 <span id="dayText">1</span> 天</div>
+        </div>
+      </div>
+
+      <div class="panel pet-stage">
+        <div class="bubble" id="dialogText">今天也要一起照顾它呀！</div>
+        <img id="petImage" class="pet-main" alt="pet" />
+      </div>
+
+      <div class="panel">
+        <div class="stats">
+          <div class="stat"><span>心情</span><div class="bar"><span id="moodBar" class="mood"></span></div><span id="moodNum">0</span></div>
+          <div class="stat"><span>清洁</span><div class="bar"><span id="cleanBar" class="clean"></span></div><span id="cleanNum">0</span></div>
+          <div class="stat"><span>饥饿</span><div class="bar"><span id="hungerBar" class="hunger"></span></div><span id="hungerNum">0</span></div>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <button class="btn" id="feedBtn">喂食</button>
+        <button class="btn secondary" id="bathBtn">洗澡</button>
+        <button class="btn" id="brushBtn">梳毛</button>
+        <button class="btn secondary" id="playBtn">出去玩</button>
+      </div>
+
+      <div class="tabs">
+        <button class="btn secondary" id="shopTabBtn">商店</button>
+        <button class="btn secondary" id="workTabBtn">打工</button>
+        <button class="btn secondary" id="roleTabBtn">角色</button>
+        <button class="btn danger" id="newPetBtn">新宠</button>
+        <button class="btn" id="endDayBtn">睡觉</button>
+      </div>
+    </section>
+
+    <section id="shopScreen" class="panel scroll hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <b>宠物商店</b>
+        <button class="btn small secondary" data-back="home">返回</button>
+      </div>
+      <div class="inventory" id="inventoryText"></div>
+      <div id="shopList" class="grid shop-grid" style="margin-top:10px;"></div>
+    </section>
+
+    <section id="workScreen" class="panel scroll hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <b>货架整理打工</b>
+        <button class="btn small secondary" data-back="home">返回</button>
+      </div>
+      <div class="work-info">
+        <div>目标 <span id="workGoalText">8</span>组</div>
+        <div>已清 <span id="workClearText">0</span>组</div>
+        <div>报酬 <span id="workRewardText">0</span></div>
+      </div>
+      <div class="work-board" style="margin-top:8px;">
+        <div class="stock-row" id="stockRow"></div>
+        <div class="shelves" id="shelves"></div>
+        <div class="choice-row">
+          <button class="btn secondary" id="hintBtn">角色提示</button>
+          <button class="btn" id="resetWorkBtn">重开本局</button>
+        </div>
+        <div class="bubble" style="position:static;" id="workTip">把相同商品放满同一个货架，三个相同就会消除。</div>
+      </div>
+    </section>
+
+    <section id="outScreen" class="home-layout hidden">
+      <div class="map-stage">
+        <img id="mapBg" class="map-bg" alt="map" />
+        <div class="event-card" id="eventText">准备出门啦！</div>
+        <img id="playerSprite" class="walker player" alt="player" />
+        <img id="companionSprite" class="walker companion" alt="companion" />
+        <img id="walkPetSprite" class="walker pet" alt="pet" />
+      </div>
+      <div class="choice-row">
+        <button class="btn" id="eventBtn">继续散步</button>
+        <button class="btn secondary" data-back="home">回家</button>
+      </div>
+    </section>
+
+    <section id="endedScreen" class="panel hidden">
+      <div class="end-card">
+        <h3>今天结束啦 🌙</h3>
+        <p id="endedText">今日养宠日记已经保存。下次打开游戏会自动进入新的一天，宠物、金币和物品都会继承。</p>
+        <div class="choice-row">
+          <button class="btn secondary" id="closeGameBtn">退出游戏</button>
+          <button class="btn" id="stayEndedBtn">再看一眼</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="renameModal" class="modal-mask hidden">
+    <div class="modal-box">
+      <h3>给宠物改名</h3>
+      <p>最多 8 个字，输入后点“保存名字”。</p>
+      <input id="renameInput" maxlength="8" placeholder="输入新名字" />
+      <div class="modal-actions">
+        <button class="btn secondary" id="renameCancelBtn">取消</button>
+        <button class="btn" id="renameSaveBtn">保存名字</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="newPetModal" class="modal-mask hidden">
+    <div class="modal-box">
+      <h3>重新领养宠物？</h3>
+      <p>金币和物品会保留，但当前宠物会离开。这个操作不会写入每日记忆；只有点“睡觉结束今天”才会写入角色记忆。</p>
+      <div class="modal-actions">
+        <button class="btn secondary" id="newPetCancelBtn">再陪一会</button>
+        <button class="btn danger" id="newPetConfirmBtn">换新宠物</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="endDayModal" class="modal-mask hidden">
+    <div class="modal-box">
+      <h3>结束今天？</h3>
+      <p>会把今天和宠物相处的结果写进已选择角色的近期游戏记忆。下次打开游戏会进入新的一天，宠物、金币和物品都会继承。</p>
+      <div class="modal-actions">
+        <button class="btn secondary" id="endDayCancelBtn">还不睡</button>
+        <button class="btn" id="endDayConfirmBtn">结束今天</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = window.AiPhoneGame || null;
+
+    const ASSETS = {
+      coin: "https://i.imglt.com/20260616/eb66a38497d2e0f91e7f231e35ded73f.png",
+      girl: "https://i.imglt.com/20260616/341a2496651d0d351b16599be26ee1b4.png",
+      boy: "https://i.imglt.com/20260616/f8db54db8855c2a28bfd3f9134f96b00.png",
+      park: "https://i.imglt.com/20260616/a5995adf83d9283635f82a8a3e8086c8.png",
+      street: "https://i.imglt.com/20260616/42a1001e3573bc12528953cb48d4d8a3.png",
+      shampoo: "https://i.imglt.com/20260616/9c8f2003a4eea7931af89af4d20410e9.png",
+      box: "https://i.imglt.com/20260616/f875ea78be697f8200c6b51ec66415fa.png",
+      treat: "https://i.imglt.com/20260616/2fa15e5984beb543ac1c253a31b1a72f.png",
+      towel: "https://i.imglt.com/20260616/06c63b86f657bfb8d25711bc8c60c5f6.png",
+      toy: "https://i.imglt.com/20260616/d01c17d3bd076f2b2d8d76dfb316c56f.png",
+      can: "https://i.imglt.com/20260616/e2f89055254cd691917e3749dae0568d.png"
+    };
+
+    const PETS = [
+      { id:"dog_corgi", name:"柯基", species:"狗", food:"狗粮", hasFur:true, img:"https://i.imglt.com/20260616/d8097931cd8b15420dfed002e1a098a2.png" },
+      { id:"dog_poodle", name:"贵宾犬", species:"狗", food:"狗粮", hasFur:true, img:"https://i.imglt.com/20260616/0ed68bc857cca357aab4f5aab23c0357.png" },
+      { id:"dog_bordercollie", name:"边牧", species:"狗", food:"狗粮", hasFur:true, img:"https://i.imglt.com/20260616/90679f2606b01fed5d80683835e97187.png" },
+      { id:"cat_orange", name:"橘猫", species:"猫", food:"猫粮", hasFur:true, img:"https://i.imglt.com/20260616/4fd0dbedfc3843ff0dc818d734b28ffc.png" },
+      { id:"cat_silver", name:"银渐层", species:"猫", food:"猫粮", hasFur:true, img:"https://i.imglt.com/20260616/a148bd2b27fafc643e93333bb81aac8a.png" },
+      { id:"rabbit_upright", name:"立耳兔", species:"兔子", food:"兔粮", hasFur:true, img:"https://i.imglt.com/20260616/d033bd6911998e58f2d9885e4d903f02.png" },
+      { id:"rabbit_lop", name:"垂耳兔", species:"兔子", food:"兔粮", hasFur:true, img:"https://i.imglt.com/20260616/e777bf23efd3a0c85875fa55bf776eb6.png" },
+      { id:"lizard", name:"蜥蜴", species:"异宠", food:"蜥蜴粮", hasFur:false, img:"https://i.imglt.com/20260616/06d01175e76584c8c54cba9276198e14.png" },
+      { id:"snake", name:"蛇", species:"异宠", food:"蛇粮", hasFur:false, img:"https://i.imglt.com/20260616/fb8f42f9041fab0cc03ecc673be84462.png" }
+    ];
+
+    const SHOP = [
+      { id:"foodLow", type:"food", level:"低级", name:"小份食物", price:15, value:18, img:ASSETS.treat },
+      { id:"foodMid", type:"food", level:"中级", name:"营养罐头", price:30, value:36, img:ASSETS.can },
+      { id:"foodHigh", type:"food", level:"高级", name:"豪华宠物餐", price:55, value:60, img:ASSETS.box },
+      { id:"shampooLow", type:"shampoo", level:"低级", name:"低级香波", price:15, value:18, img:ASSETS.shampoo },
+      { id:"shampooMid", type:"shampoo", level:"中级", name:"中级香波", price:30, value:36, img:ASSETS.shampoo },
+      { id:"shampooHigh", type:"shampoo", level:"高级", name:"高级香波", price:55, value:60, img:ASSETS.shampoo }
+    ];
+
+    const WORK_ITEMS = [
+      { id:"can", name:"罐头", img:ASSETS.can },
+      { id:"toy", name:"玩具", img:ASSETS.toy },
+      { id:"towel", name:"毛巾", img:ASSETS.towel },
+      { id:"treat", name:"零食", img:ASSETS.treat },
+      { id:"box", name:"盒子", img:ASSETS.box },
+      { id:"shampoo", name:"香波", img:ASSETS.shampoo }
+    ];
+
+    const defaultInventory = {
+      foodLow: 1,
+      foodMid: 0,
+      foodHigh: 0,
+      shampooLow: 1,
+      shampooMid: 0,
+      shampooHigh: 0
+    };
+
+    const state = {
+      player: { name: "你" },
+      characters: [],
+      character: null,
+      rolePkg: null,
+      companionSprite: ASSETS.boy,
+      coin: 60,
+      pet: null,
+      inventory: { ...defaultInventory },
+      days: 1,
+      dayEnded: false,
+      dayStartedAt: "",
+      dayLog: [],
+      work: null
+    };
+
+    const $ = id => document.getElementById(id);
+    const clamp = (n, min = 0, max = 100) => Math.max(min, Math.min(max, n));
+    const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const sample = arr => arr[Math.floor(Math.random() * arr.length)];
+
+    function showToast(text) {
+      const el = $("toast");
+      el.textContent = text;
+      el.classList.remove("hidden");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => el.classList.add("hidden"), 1800);
+    }
+
+    function showScreen(name) {
+      ["roleScreen","adoptScreen","homeScreen","shopScreen","workScreen","outScreen","endedScreen"].forEach(id => $(id).classList.add("hidden"));
+      $(name + "Screen").classList.remove("hidden");
+      render();
+    }
+
+    function todayText() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+
+    function addDayLog(text) {
+      if (!state.dayLog) state.dayLog = [];
+      state.dayLog.push(text);
+      if (state.dayLog.length > 8) state.dayLog.shift();
+    }
+
+    async function save() {
+      const data = {
+        player: state.player,
+        character: state.character,
+        companionSprite: state.companionSprite,
+        coin: state.coin,
+        pet: state.pet,
+        inventory: state.inventory,
+        days: state.days,
+        dayEnded: state.dayEnded,
+        dayStartedAt: state.dayStartedAt,
+        dayLog: state.dayLog
+      };
+      try {
+        if (API && API.saveGame) await API.saveGame(data);
+        else localStorage.setItem("moePetSave", JSON.stringify(data));
+      } catch (e) {
+        localStorage.setItem("moePetSave", JSON.stringify(data));
+      }
+    }
+
+    async function load() {
+      try {
+        let data = null;
+        if (API && API.loadGame) data = await API.loadGame();
+        if (!data) {
+          const local = localStorage.getItem("moePetSave");
+          data = local ? JSON.parse(local) : null;
+        }
+        if (data) Object.assign(state, data);
+      } catch (e) {}
+    }
+
+    function petDef() {
+      return state.pet ? PETS.find(p => p.id === state.pet.id) : null;
+    }
+
+    function setDialog(text) {
+      $("dialogText").textContent = text;
+    }
+
+    function render() {
+      $("coinIcon").src = ASSETS.coin;
+      $("coinText").textContent = state.coin;
+
+      if (state.pet) {
+        const def = petDef();
+        if (!def) return;
+        $("petNameText").textContent = state.pet.nickname;
+        $("petSpeciesText").textContent = def.name + " · " + def.species;
+        $("genderText").textContent = state.pet.gender;
+        $("charmText").textContent = state.pet.charm;
+        $("dayText").textContent = state.days;
+        $("petImage").src = def.img;
+        $("moodBar").style.width = state.pet.mood + "%";
+        $("cleanBar").style.width = state.pet.clean + "%";
+        $("hungerBar").style.width = state.pet.hunger + "%";
+        $("moodNum").textContent = state.pet.mood;
+        $("cleanNum").textContent = state.pet.clean;
+        $("hungerNum").textContent = state.pet.hunger;
+        $("brushBtn").classList.toggle("hidden", !def.hasFur);
+      }
+
+      renderInventory();
+    }
+
+    function renderPets() {
+      const grid = $("petGrid");
+      grid.innerHTML = "";
+      PETS.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "pet-card";
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.name}">
+          <b>${p.name}</b>
+          <span class="tag">${p.species}</span>
+          <div class="name-row">
+            <input placeholder="起个名字" maxlength="8" value="${p.name}">
+            <button class="btn small">领养</button>
+          </div>
+        `;
+        card.querySelector("button").onclick = () => adoptPet(p, card.querySelector("input").value.trim() || p.name);
+        grid.appendChild(card);
+      });
+    }
+
+    async function adoptPet(def, nickname) {
+      state.pet = {
+        id: def.id,
+        nickname: nickname.trim().slice(0, 8),
+        gender: Math.random() > .5 ? "男孩子" : "女孩子",
+        charm: rand(55, 100),
+        mood: rand(65, 88),
+        clean: rand(60, 85),
+        hunger: rand(48, 78)
+      };
+      state.days = 1;
+      state.dayEnded = false;
+      state.dayStartedAt = todayText();
+      state.dayLog = [`领养了${def.name}${state.pet.nickname}`];
+      setDialog(`${state.pet.nickname}入住啦！它的魅力值是 ${state.pet.charm}。`);
+      await save();
+      showScreen("home");
+      roleCheer(`刚领养了${def.name}，名字叫${state.pet.nickname}，请用一句很可爱的方式捧场。`);
+    }
+
+    function renderInventory() {
+      const el = $("inventoryText");
+      if (!el) return;
+      el.innerHTML = SHOP.map(item => `<span>${item.level}${item.type === "food" ? "食物" : "香波"} × ${state.inventory[item.id] || 0}</span>`).join("");
+    }
+
+    function renderShop() {
+      const list = $("shopList");
+      list.innerHTML = "";
+      const def = petDef();
+      SHOP.forEach(item => {
+        const realName = item.type === "food" ? `${item.level}${def ? def.food : "食物"}` : item.name;
+        const row = document.createElement("div");
+        row.className = "shop-item";
+        row.innerHTML = `
+          <img src="${item.img}" alt="${realName}">
+          <div>
+            <b>${realName}</b>
+            <small>${item.type === "food" ? "回复饥饿值" : "回复清洁值"} +${item.value} · 持有 ${state.inventory[item.id] || 0}</small>
+          </div>
+          <button class="btn small">买 ${item.price}</button>
+        `;
+        row.querySelector("button").onclick = async () => {
+          if (state.coin < item.price) return showToast("金币不够，去打工整理货架吧！");
+          state.coin -= item.price;
+          state.inventory[item.id] = (state.inventory[item.id] || 0) + 1;
+          addDayLog(`买了${realName}`);
+          showToast(`买到了 ${realName}`);
+          await save();
+          renderShop();
+          render();
+        };
+        list.appendChild(row);
+      });
+      renderInventory();
+    }
+
+    function chooseItem(type) {
+      const items = SHOP.filter(i => i.type === type);
+      const usable = items.filter(i => (state.inventory[i.id] || 0) > 0);
+      if (!usable.length) {
+        showToast(type === "food" ? "没有食物啦，去商店买一点吧。" : "没有香波啦，去商店买一点吧。");
+        return null;
+      }
+      usable.sort((a, b) => b.value - a.value);
+      return usable[0];
+    }
+
+    async function feed() {
+      const item = chooseItem("food");
+      if (!item || !state.pet) return;
+      const def = petDef();
+      state.inventory[item.id]--;
+      state.pet.hunger = clamp(state.pet.hunger + item.value);
+      state.pet.mood = clamp(state.pet.mood + 5);
+      addDayLog(`喂${state.pet.nickname}吃了${item.level}${def.food}`);
+      setDialog(`${state.pet.nickname}吃了${item.level}${def.food}，满足地眨了眨眼！`);
+      await save();
+      render();
+      roleCheer(`${state.pet.nickname}刚吃了${item.level}${def.food}，请用一句话捧场。`);
+    }
+
+    async function bath() {
+      const item = chooseItem("shampoo");
+      if (!item || !state.pet) return;
+      state.inventory[item.id]--;
+      state.pet.clean = clamp(state.pet.clean + item.value);
+      state.pet.mood = clamp(state.pet.mood + 3);
+      addDayLog(`给${state.pet.nickname}洗了澡`);
+      setDialog(`泡泡咕噜咕噜，${state.pet.nickname}变得香喷喷！`);
+      await save();
+      render();
+      roleCheer(`${state.pet.nickname}洗澡后变干净了，请用一句可爱的话夸夸它。`);
+    }
+
+    async function brush() {
+      const def = petDef();
+      if (!def || !def.hasFur) return;
+      state.pet.clean = clamp(state.pet.clean + 8);
+      state.pet.mood = clamp(state.pet.mood + 12);
+      addDayLog(`给${state.pet.nickname}梳毛`);
+      setDialog(`轻轻梳毛后，${state.pet.nickname}蓬松得像一朵小云。`);
+      await save();
+      render();
+      roleCheer(`${state.pet.nickname}刚被梳毛，请用一句话捧场。`);
+    }
+
+    function decay() {
+      if (!state.pet) return;
+      state.pet.hunger = clamp(state.pet.hunger - rand(3, 7));
+      state.pet.clean = clamp(state.pet.clean - rand(2, 6));
+      state.pet.mood = clamp(state.pet.mood - rand(1, 4));
+    }
+
+    function startWalk() {
+      const def = petDef();
+      if (!def) return;
+      $("playerSprite").src = ASSETS.girl;
+      $("companionSprite").src = state.companionSprite || ASSETS.boy;
+      $("walkPetSprite").src = def.img;
+      $("mapBg").src = Math.random() > .5 ? ASSETS.park : ASSETS.street;
+      $("eventText").textContent = "阳光正好，大家一起出门啦！";
+      addDayLog(`带${state.pet.nickname}出门散步`);
+      showScreen("out");
+    }
+
+    async function walkEvent() {
+      const def = petDef();
+      const events = [
+        { text:`${state.pet.nickname}在花丛边发现了一枚亮晶晶的金币。`, coin:12, mood:8 },
+        { text:`路人夸${state.pet.nickname}太可爱了，魅力闪闪发光！`, coin:0, mood:12 },
+        { text:`突然吹来一阵风，大家一起追着飘走的叶子跑。`, coin:0, mood:10, hunger:-5 },
+        { text:`小雨点啪嗒啪嗒落下来，${state.pet.nickname}有点变脏了。`, clean:-12, mood:-3 },
+        { text:`经过宠物店门口，店员送了一份小零食。`, item:"foodLow", mood:4 },
+        { text:`${state.pet.nickname}在长椅旁打了个滚，玩得超级开心。`, clean:-8, mood:15 }
+      ];
+      const ev = sample(events);
+      if (ev.coin) state.coin += ev.coin;
+      if (ev.item) state.inventory[ev.item] = (state.inventory[ev.item] || 0) + 1;
+      if (ev.mood) state.pet.mood = clamp(state.pet.mood + ev.mood);
+      if (ev.clean) state.pet.clean = clamp(state.pet.clean + ev.clean);
+      if (ev.hunger) state.pet.hunger = clamp(state.pet.hunger + ev.hunger);
+      addDayLog(ev.text);
+      $("eventText").textContent = ev.text;
+      await save();
+      render();
+      roleReactToEvent(ev.text, state.pet.nickname || def.name);
+    }
+
+    function newWork() {
+      state.work = {
+        clear: 0,
+        goal: 8,
+        selected: null,
+        stock: Array.from({ length: 6 }, () => sample(WORK_ITEMS).id),
+        shelves: Array.from({ length: 6 }, () => [])
+      };
+      renderWork();
+    }
+
+    function renderWork() {
+      const work = state.work;
+      if (!work) return;
+      $("workGoalText").textContent = work.goal;
+      $("workClearText").textContent = work.clear;
+      $("workRewardText").textContent = work.clear * 12 + 40;
+
+      const stock = $("stockRow");
+      stock.innerHTML = "";
+      work.stock.forEach((id, idx) => {
+        const item = WORK_ITEMS.find(i => i.id === id);
+        const div = document.createElement("button");
+        div.className = "stock" + (work.selected === idx ? " selected" : "");
+        div.innerHTML = `<img src="${item.img}" alt="${item.name}">`;
+        div.onclick = () => {
+          work.selected = idx;
+          renderWork();
+        };
+        stock.appendChild(div);
+      });
+
+      const shelves = $("shelves");
+      shelves.innerHTML = "";
+      work.shelves.forEach((slots, idx) => {
+        const div = document.createElement("button");
+        div.className = "shelf";
+        div.innerHTML = slots.map(id => {
+          const item = WORK_ITEMS.find(i => i.id === id);
+          return `<img src="${item.img}" alt="${item.name}">`;
+        }).join("");
+        if (!slots.length) div.innerHTML = `<span style="font-size:12px;font-weight:900;color:#a56880;">空货架</span>`;
+        div.onclick = () => placeOnShelf(idx, div);
+        shelves.appendChild(div);
+      });
+    }
+
+    async function placeOnShelf(idx, el) {
+      const work = state.work;
+      if (work.selected === null) return showToast("先选择一个商品。");
+      const itemId = work.stock[work.selected];
+      const shelf = work.shelves[idx];
+
+      if (shelf.length && shelf[0] !== itemId) {
+        el.classList.add("bad");
+        setTimeout(() => el.classList.remove("bad"), 280);
+        return showToast("同一个货架只能放相同商品。");
+      }
+      if (shelf.length >= 3) return;
+
+      shelf.push(itemId);
+      work.stock[work.selected] = sample(WORK_ITEMS).id;
+      work.selected = null;
+
+      if (shelf.length === 3) {
+        work.shelves[idx] = [];
+        work.clear++;
+        $("workTip").textContent = `整理完成一组！已经清掉 ${work.clear}/${work.goal} 组。`;
+      }
+
+      if (work.clear >= work.goal) {
+        const reward = 40 + work.clear * 12;
+        state.coin += reward;
+        addDayLog(`整理货架赚到${reward}金币`);
+        $("workTip").textContent = `打工完成！获得 ${reward} 金币。`;
+        await save();
+        render();
+        roleCheer(`货架整理打工完成，赚到了${reward}金币，请用一句话捧场。`);
+        newWork();
+        return;
+      }
+
+      await save();
+      renderWork();
+      render();
+    }
+
+    function workHintLocal() {
+      const work = state.work;
+      const selected = work.selected !== null ? work.stock[work.selected] : null;
+      if (selected) {
+        const target = work.shelves.findIndex(s => !s.length || s[0] === selected);
+        const item = WORK_ITEMS.find(i => i.id === selected);
+        return `可以把${item.name}放到第 ${target + 1} 个货架。`;
+      }
+      const counts = {};
+      work.stock.forEach(id => counts[id] = (counts[id] || 0) + 1);
+      const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+      const item = WORK_ITEMS.find(i => i.id === best);
+      return `先点${item.name}比较好，货架上更容易凑成三个。`;
+    }
+
+    async function roleHint() {
+      const fallback = workHintLocal();
+      $("workTip").textContent = fallback;
+      if (!API || !state.character) return;
+      try {
+        const pkg = state.rolePkg || await API.getRoleLightPackage(state.character.id);
+        state.rolePkg = pkg;
+        const result = await API.callLLM({
+          characterId: state.character.id,
+          messages: [
+            ...pkg.messages,
+            { role:"system", content:"你在萌宠像素小游戏里陪玩家打工整理货架。请只输出一句简短、可爱、实用的三消提示，不超过35字。" },
+            { role:"user", content:`当前提示：${fallback}` }
+          ]
+        });
+        if (result && result.content) $("workTip").textContent = result.content.trim();
+      } catch (e) {}
+    }
+
+    async function roleCheer(scene) {
+      if (!API || !state.character || !state.pet) return;
+      try {
+        const pkg = state.rolePkg || await API.getRoleLightPackage(state.character.id);
+        state.rolePkg = pkg;
+        const result = await API.callLLM({
+          characterId: state.character.id,
+          messages: [
+            ...pkg.messages,
+            { role:"system", content:"你正在陪玩家养一只像素萌宠。请保持角色口吻，只说一句简短、可爱、捧场的话，不超过32字。" },
+            { role:"user", content:scene }
+          ]
+        });
+        if (result && result.content) setDialog(`${state.character.name}：${result.content.trim()}`);
+      } catch (e) {}
+    }
+
+    async function roleReactToEvent(text, petName) {
+      if (!API || !state.character) return;
+      try {
+        const pkg = state.rolePkg || await API.getRoleLightPackage(state.character.id);
+        state.rolePkg = pkg;
+        const result = await API.callLLM({
+          characterId: state.character.id,
+          messages: [
+            ...pkg.messages,
+            { role:"system", content:"你正在像素风萌宠游戏里陪玩家外出散步。请根据事件给一句角色反应，不超过36字。" },
+            { role:"user", content:`宠物：${petName}。事件：${text}` }
+          ]
+        });
+        if (result && result.content) $("eventText").textContent = `${text}\n${state.character.name}：${result.content.trim()}`;
+      } catch (e) {}
+    }
+
+    async function loadRoles() {
+      const list = $("roleList");
+      list.innerHTML = `<div class="empty">正在读取角色列表……</div>`;
+      if (!API || !API.listAvailableCharacters) {
+        list.innerHTML = `<div class="empty">当前环境没有角色接口，可以先自己玩。</div>`;
+        return;
+      }
+      try {
+        state.characters = await API.listAvailableCharacters();
+        if (!state.characters || !state.characters.length) {
+          list.innerHTML = `<div class="empty">暂无可选角色，可以先自己玩。</div>`;
+          return;
+        }
+        list.innerHTML = "";
+        state.characters.forEach(ch => {
+          const row = document.createElement("div");
+          row.className = "role-card";
+          row.innerHTML = `
+            <img src="${ch.avatar || ASSETS.boy}" alt="${ch.name}">
+            <div><b>${ch.name}</b><div style="font-size:12px;color:#8a5870;font-weight:800;">${ch.subtitle || "一起养宠吧"}</div></div>
+            <button class="btn small">选择</button>
+          `;
+          row.querySelector("button").onclick = async () => {
+            state.character = ch;
+            state.rolePkg = null;
+            state.companionSprite = guessMale(ch) ? ASSETS.boy : ASSETS.girl;
+            showToast(`已邀请 ${ch.name} 同行`);
+            await save();
+            showScreen(state.pet ? "home" : "adopt");
+          };
+          list.appendChild(row);
+        });
+      } catch (e) {
+        list.innerHTML = `<div class="empty">角色读取失败，可以先自己玩。</div>`;
+      }
+    }
+
+    function guessMale(ch) {
+      const text = `${ch.name || ""} ${ch.subtitle || ""}`;
+      if (/她|女|少女|姐姐|妹妹|小姐/.test(text)) return false;
+      if (/他|男|少年|哥哥|弟弟|先生/.test(text)) return true;
+      return true;
+    }
+
+    async function initApi() {
+      try {
+        if (API && API.setTitleBar) {
+          await API.setTitleBar({
+            material: "glass",
+            buttonBackground: "rgba(255,255,255,.62)",
+            buttonColor: "#7b4860",
+            buttonBorderColor: "rgba(143,85,112,.42)",
+            buttonRadius: "999px",
+            buttonShadow: "0 6px 16px rgba(143,85,112,.18)",
+            iconOpacity: 1
+          });
+        }
+        if (API && API.getPlayerProfile) {
+          const player = await API.getPlayerProfile();
+          if (player && player.name) state.player = player;
+        }
+      } catch (e) {}
+    }
+
+    function openRenameModal() {
+      if (!state.pet) return;
+      $("renameInput").value = state.pet.nickname || "";
+      $("renameModal").classList.remove("hidden");
+      setTimeout(() => {
+        $("renameInput").focus();
+        $("renameInput").select();
+      }, 50);
+    }
+
+    function closeRenameModal() {
+      $("renameModal").classList.add("hidden");
+    }
+
+    async function saveRename() {
+      if (!state.pet) return;
+      const name = $("renameInput").value.trim().slice(0, 8);
+      if (!name) return showToast("名字不能为空哦。");
+      state.pet.nickname = name;
+      addDayLog(`把宠物改名为${state.pet.nickname}`);
+      setDialog(`从今天起，它就叫 ${state.pet.nickname} 啦！`);
+      await save();
+      render();
+      closeRenameModal();
+      showToast("改名成功！");
+      roleCheer(`宠物刚刚改名为${state.pet.nickname}，请用一句可爱的话祝贺。`);
+    }
+
+    function openNewPetModal() {
+      if (!state.pet) return showScreen("adopt");
+      $("newPetModal").classList.remove("hidden");
+    }
+
+    function closeNewPetModal() {
+      $("newPetModal").classList.add("hidden");
+    }
+
+    async function confirmNewPet() {
+      state.pet = null;
+      state.days = 1;
+      state.dayEnded = false;
+      state.dayStartedAt = "";
+      state.dayLog = [];
+      state.work = null;
+      state.rolePkg = null;
+      closeNewPetModal();
+      await save();
+      showScreen("adopt");
+      showToast("可以重新领养宠物啦。");
+    }
+
+    function openEndDayModal() {
+      if (!state.pet) return;
+      $("endDayModal").classList.remove("hidden");
+    }
+
+    function closeEndDayModal() {
+      $("endDayModal").classList.add("hidden");
+    }
+
+    function dayMoodText() {
+      const avg = Math.round((state.pet.mood + state.pet.clean + state.pet.hunger) / 3);
+      if (avg >= 80) return "状态非常棒";
+      if (avg >= 60) return "状态不错";
+      if (avg >= 40) return "有点需要照顾";
+      return "很需要陪伴和照顾";
+    }
+
+    async function recordTodayMemory() {
+      if (!API || !API.recordGameEvent || !state.character || !state.pet) return false;
+      const def = petDef();
+      if (!def) return false;
+      const playerName = state.player && state.player.name ? state.player.name : "你";
+      const characterName = state.character.name;
+      const petName = state.pet.nickname || def.name;
+      const logs = state.dayLog && state.dayLog.length ? `今天发生了：${state.dayLog.join("；")}。` : "";
+      const summary = `${playerName}和${characterName}在《萌宠同行日记》里一起照顾${def.name}${petName}，完成了第${state.days}天的养宠日记。${logs}今天结束时，${petName}的心情${state.pet.mood}、清洁${state.pet.clean}、饥饿${state.pet.hunger}，整体${dayMoodText()}。${characterName}记住了这天和${playerName}一起照顾${petName}的经历。`;
+      try {
+        await API.recordGameEvent({
+          characterIds: [state.character.id],
+          summary
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function endToday() {
+      if (!state.pet || state.dayEnded) return;
+      $("endDayConfirmBtn").disabled = true;
+      $("endDayConfirmBtn").textContent = "保存中…";
+      const recorded = await recordTodayMemory();
+      decay();
+      state.dayEnded = true;
+      state.work = null;
+      await save();
+      $("endDayConfirmBtn").disabled = false;
+      $("endDayConfirmBtn").textContent = "结束今天";
+      closeEndDayModal();
+      $("endedText").textContent = recorded
+        ? "今日养宠日记已经写入角色近期游戏记忆。下次打开游戏会自动进入新的一天，宠物、金币和物品都会继承。"
+        : "今日养宠日记已经保存。若想写入角色记忆，请先选择角色，并在发布时开启高级游戏权限。下次打开游戏会自动进入新的一天。";
+      showScreen("ended");
+    }
+
+    async function startNextDayIfNeeded() {
+      if (!state.pet || !state.dayEnded) return;
+      state.days = (state.days || 1) + 1;
+      state.dayEnded = false;
+      state.dayStartedAt = todayText();
+      state.dayLog = [];
+      state.pet.hunger = clamp(state.pet.hunger - rand(6, 12));
+      state.pet.clean = clamp(state.pet.clean - rand(3, 8));
+      state.pet.mood = clamp(state.pet.mood + rand(4, 10));
+      setDialog(`早安！第 ${state.days} 天开始啦，${state.pet.nickname}伸了个懒腰。`);
+      await save();
+    }
+
+    async function closeGame() {
+      if (API && API.closeGame) {
+        try {
+          await API.closeGame();
+          return;
+        } catch (e) {}
+      }
+      showToast("可以点左上角返回退出游戏。");
+    }
+
+    function bind() {
+      $("feedBtn").onclick = feed;
+      $("bathBtn").onclick = bath;
+      $("brushBtn").onclick = brush;
+      $("playBtn").onclick = startWalk;
+      $("shopTabBtn").onclick = () => { renderShop(); showScreen("shop"); };
+      $("workTabBtn").onclick = () => { if (!state.work) newWork(); showScreen("work"); renderWork(); };
+      $("roleTabBtn").onclick = () => { showScreen("role"); loadRoles(); };
+      $("hintBtn").onclick = roleHint;
+      $("resetWorkBtn").onclick = newWork;
+      $("eventBtn").onclick = walkEvent;
+      $("reloadRoleBtn").onclick = loadRoles;
+      $("skipRoleBtn").onclick = async () => {
+        state.character = null;
+        state.rolePkg = null;
+        await save();
+        showScreen(state.pet ? "home" : "adopt");
+      };
+
+      $("renameBtn").onclick = openRenameModal;
+      $("renameCancelBtn").onclick = closeRenameModal;
+      $("renameSaveBtn").onclick = saveRename;
+      $("renameInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") saveRename();
+        if (e.key === "Escape") closeRenameModal();
+      });
+      $("renameModal").addEventListener("click", e => {
+        if (e.target.id === "renameModal") closeRenameModal();
+      });
+
+      $("newPetBtn").onclick = openNewPetModal;
+      $("newPetCancelBtn").onclick = closeNewPetModal;
+      $("newPetConfirmBtn").onclick = confirmNewPet;
+      $("newPetModal").addEventListener("click", e => {
+        if (e.target.id === "newPetModal") closeNewPetModal();
+      });
+
+      $("endDayBtn").onclick = openEndDayModal;
+      $("endDayCancelBtn").onclick = closeEndDayModal;
+      $("endDayConfirmBtn").onclick = endToday;
+      $("endDayModal").addEventListener("click", e => {
+        if (e.target.id === "endDayModal") closeEndDayModal();
+      });
+
+      $("closeGameBtn").onclick = closeGame;
+      $("stayEndedBtn").onclick = () => showToast("今天已经结束啦，下次打开会进入新的一天。");
+
+      document.querySelectorAll("[data-back='home']").forEach(btn => btn.onclick = () => {
+        decay();
+        save();
+        showScreen("home");
+      });
+    }
+
+    async function boot() {
+      bind();
+      renderPets();
+      await initApi();
+      await load();
+
+      if (!state.inventory) state.inventory = {};
+      SHOP.forEach(item => {
+        if (typeof state.inventory[item.id] !== "number") state.inventory[item.id] = defaultInventory[item.id] || 0;
+      });
+      if (!Array.isArray(state.dayLog)) state.dayLog = [];
+      if (!state.days) state.days = 1;
+      if (!state.dayStartedAt) state.dayStartedAt = todayText();
+      $("coinIcon").src = ASSETS.coin;
+
+      await startNextDayIfNeeded();
+
+      if (state.character) {
+        state.companionSprite = state.companionSprite || ASSETS.boy;
+      }
+
+      if (!state.character && API && API.listAvailableCharacters) {
+        showScreen("role");
+        loadRoles();
+      } else if (state.pet) {
+        showScreen("home");
+      } else {
+        showScreen("adopt");
+      }
+
+      setInterval(async () => {
+        if (!state.pet || state.dayEnded || $("homeScreen").classList.contains("hidden")) return;
+        decay();
+        if (state.pet.hunger < 25) setDialog(`${state.pet.nickname}有点饿了，想吃东西。`);
+        else if (state.pet.clean < 25) setDialog(`${state.pet.nickname}蹭了蹭你，好像该洗澡啦。`);
+        else if (state.pet.mood < 25) setDialog(`${state.pet.nickname}想被陪着玩一会儿。`);
+        render();
+        await save();
+      }, 45000);
+    }
+
+    boot();
+  </script>
+</body>
+</html>

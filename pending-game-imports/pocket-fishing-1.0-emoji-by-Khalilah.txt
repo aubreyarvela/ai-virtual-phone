@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>口袋钓鱼图鉴</title>
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body { overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #9bdff0; color: #143241; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; cursor: pointer; }
+    .game-screen { height: 100%; min-height: 100%; padding: var(--ai-phone-game-safe-top, 88px) 14px var(--ai-phone-game-safe-bottom, 22px); display: flex; flex-direction: column; gap: 10px; background: radial-gradient(circle at 82% 12%, #fff0a8 0 34px, transparent 36px), linear-gradient(180deg,#8fe8f4 0%,#d9fbff 38%,#80ca74 39%,#4cad62 100%); }
+    .top { background: rgba(255,255,255,.78); border: 1px solid rgba(255,255,255,.78); border-radius: 23px; padding: 12px; box-shadow: 0 12px 28px rgba(28,84,100,.16); backdrop-filter: blur(12px); }
+    .title-row, .stats, .tabs, .gear, .toolbar { display: grid; gap: 8px; }
+    .title-row { grid-template-columns: 1fr auto; align-items: center; }
+    h1 { margin: 0; font-size: 21px; }
+    .sub { color: #5d7885; font-size: 12px; margin-top: 4px; line-height: 1.4; }
+    .money { background: #fff2b8; border: 1px solid #e8c55b; color: #704700; border-radius: 999px; padding: 8px 10px; font-weight: 900; white-space: nowrap; }
+    .stats { grid-template-columns: repeat(3,1fr); margin-top: 10px; }
+    .stat { background: rgba(255,255,255,.65); border-radius: 15px; text-align: center; padding: 7px 4px; }
+    .stat b { display: block; font-size: 14px; }
+    .stat span { color: #688391; font-size: 11px; }
+    .tabs { grid-template-columns: repeat(5,1fr); }
+    .tab { border: 0; border-radius: 15px; background: rgba(255,255,255,.72); color: #355766; padding: 9px 4px; font-weight: 800; font-size: 12px; box-shadow: 0 6px 14px rgba(42,96,112,.12); }
+    .tab.active { background: #166d82; color: white; }
+    .content { flex: 1; min-height: 0; overflow: hidden; border-radius: 24px; background: rgba(255,255,255,.66); border: 1px solid rgba(255,255,255,.75); box-shadow: 0 18px 36px rgba(30,85,92,.18); position: relative; }
+    .panel { height: 100%; overflow: auto; padding: 13px; display: none; }
+    .panel.active { display: block; }
+    .lake { height: 176px; border-radius: 23px; overflow: hidden; position: relative; background: linear-gradient(180deg,#bff5fb 0 32%,#40bed8 33% 63%,#1d84a8 64%); border: 1px solid rgba(255,255,255,.85); box-shadow: inset 0 -20px 40px rgba(0,54,88,.22); }
+    .lake:after { content:""; position:absolute; left:-8%; right:-8%; bottom:-34px; height:82px; border-radius:50% 50% 0 0; background:#5bbe70; }
+    .lake:before { content:""; position:absolute; left:15%; right:5%; top:54%; height:28px; background: radial-gradient(ellipse at 25% 50%, rgba(255,255,255,.65), transparent 22%), radial-gradient(ellipse at 62% 42%, rgba(255,255,255,.45), transparent 20%); opacity:.8; }
+    .angler { position:absolute; left:25px; bottom:24px; z-index:2; font-size:45px; filter: drop-shadow(0 6px 5px rgba(0,0,0,.18)); transform-origin: bottom center; }
+    .angler.cast { animation: cast .7s ease; }
+    .friend { position:absolute; left:82px; bottom:23px; z-index:2; font-size:35px; filter: drop-shadow(0 6px 5px rgba(0,0,0,.16)); }
+    .rod { position:absolute; left:68px; bottom:75px; width:106px; height:2px; background:#5d3820; transform:rotate(-21deg); z-index:2; }
+    .float { position:absolute; right:80px; top:96px; width:14px; height:20px; border-radius:10px; background:linear-gradient(180deg,#f54d4d 0 45%,#fff 46%); box-shadow:0 5px 0 rgba(0,72,110,.12); }
+    .float.bite { animation: bite .5s ease 3; }
+    @keyframes cast { 40% { transform: rotate(-11deg) translateY(-2px); } }
+    @keyframes bite { 50% { transform: translateY(10px); } }
+    .gear { grid-template-columns: 1fr 1fr; margin: 9px 0; }
+    .pill, .card { background: rgba(255,255,255,.84); border: 1px solid rgba(22,109,130,.12); border-radius: 18px; padding: 10px; box-shadow: 0 8px 18px rgba(37,101,115,.09); }
+    .pill b, .name { display:block; font-weight: 900; color:#143647; }
+    .pill span, .meta, .desc { color:#617d89; font-size:12px; line-height:1.45; }
+    .primary { width:100%; border:0; border-radius:17px; padding:15px 12px; background:linear-gradient(180deg,#ffdf6f,#ffb936); color:#6a4100; font-weight:900; font-size:17px; box-shadow:0 8px 0 #d89120,0 14px 20px rgba(160,96,9,.18); }
+    .primary:active { transform:translateY(4px); box-shadow:0 4px 0 #d89120; }
+    .primary:disabled { opacity:.65; filter:grayscale(.3); transform:none; }
+    .result { min-height:84px; margin-top:10px; border-radius:18px; background:rgba(255,255,255,.78); border:1px dashed rgba(22,109,130,.28); padding:11px; line-height:1.55; color:#294b5a; }
+    .main-result { font-weight:900; color:#123040; font-size:16px; }
+    .ai-say { margin-top:7px; padding:8px 10px; border-radius:14px; background:#eefbff; color:#28586a; font-size:12px; }
+    .section { margin:13px 2px 8px; font-weight:900; display:flex; justify-content:space-between; gap:8px; }
+    .section small { color:#627f8c; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .list { display:grid; gap:9px; }
+    .loc { text-align:left; min-height:102px; border:1px solid rgba(22,109,130,.12); }
+    .loc.active { outline:3px solid rgba(20,134,157,.22); border-color:#14869d; background:#f0fcff; }
+    .loc.locked { opacity:.72; filter:grayscale(.25); }
+    .emoji { font-size:28px; }
+    .item { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; }
+    .icon { width:42px; height:42px; display:grid; place-items:center; border-radius:15px; background:#e8f9fc; font-size:25px; overflow:hidden; }
+    .icon img { width:100%; height:100%; object-fit:cover; }
+    .btn, .ghost { border:0; border-radius:15px; padding:8px 10px; font-weight:900; font-size:12px; }
+    .btn { background:#166d82; color:#fff; }
+    .ghost { background:rgba(22,109,130,.1); color:#166d82; }
+    .toolbar { grid-template-columns:1fr 1fr; margin-bottom:9px; }
+    .empty { text-align:center; padding:32px 14px; color:#6a8793; line-height:1.7; }
+    .rare { display:inline-block; margin-left:5px; padding:2px 7px; border-radius:999px; color:#fff; font-size:11px; vertical-align:1px; }
+    .r普通 { background:#6596a3; } .r少见 { background:#45a36a; } .r稀有 { background:#3d70d8; } .r珍奇 { background:#9b59d0; } .r传说 { background:#e88921; }
+    .filters { display:flex; gap:7px; overflow-x:auto; padding-bottom:5px; margin-bottom:8px; }
+    .filter { flex:0 0 auto; border:0; border-radius:999px; padding:8px 10px; background:rgba(255,255,255,.82); color:#365866; font-weight:800; font-size:12px; }
+    .filter.active { background:#166d82; color:#fff; }
+    .unknown { opacity:.62; filter:grayscale(.9); }
+    .modal { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(12,45,56,.42); padding:18px; z-index:5; }
+    .modal.show { display:flex; }
+    .modal-card { width:100%; max-height:82%; overflow:auto; border-radius:24px; background:#f8feff; padding:16px; box-shadow:0 24px 60px rgba(0,0,0,.22); }
+    .modal-icon { font-size:50px; text-align:center; }
+    .modal-card h2 { text-align:center; margin:5px 0; }
+    .modal-card p { color:#4d6a77; line-height:1.65; }
+    .toast { position:absolute; left:18px; right:18px; bottom:calc(var(--ai-phone-game-safe-bottom,22px) + 10px); background:rgba(18,48,64,.92); color:#fff; border-radius:17px; padding:11px 13px; display:none; z-index:10; text-align:center; font-weight:800; }
+    .toast.show { display:block; animation: toast .25s ease; }
+    @keyframes toast { from { transform:translateY(12px); opacity:0; } }
+  </style>
+</head>
+<body>
+  <main class="game-screen">
+    <section class="top">
+      <div class="title-row">
+        <div>
+          <h1>口袋钓鱼图鉴</h1>
+          <div class="sub" id="subtitle">选择角色一起钓鱼，收集鱼类图鉴。</div>
+        </div>
+        <div class="money" id="coins">🪙 0</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="dexCount">0/0</b><span>图鉴</span></div>
+        <div class="stat"><b id="bagCount">0/0</b><span>背包</span></div>
+        <div class="stat"><b id="castCount">0</b><span>抛竿</span></div>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="fish">钓鱼</button>
+      <button class="tab" data-tab="bag">背包</button>
+      <button class="tab" data-tab="shop">商店</button>
+      <button class="tab" data-tab="dex">图鉴</button>
+      <button class="tab" data-tab="friend">伙伴</button>
+    </nav>
+
+    <section class="content">
+      <div class="panel active" id="panel-fish">
+        <div class="lake">
+          <div class="angler" id="angler">🧍‍♀️</div>
+          <div class="friend" id="friendEmoji">🙂</div>
+          <div class="rod"></div>
+          <div class="float" id="float"></div>
+        </div>
+        <div class="gear">
+          <div class="pill"><b id="locName">地点</b><span id="locDesc">选择水域</span></div>
+          <div class="pill"><b id="gearName">装备</b><span id="gearDesc">旧竹竿 / 面团鱼饵</span></div>
+        </div>
+        <button class="primary" id="castBtn">🎣 抛竿钓鱼</button>
+        <div class="result" id="result">
+          <div class="main-result">今天适合钓鱼。</div>
+          先在“伙伴”页选择一个角色，就能一起钓鱼、吐槽和庆祝。
+        </div>
+        <div class="section"><span>选择水域</span><small>地点决定鱼池</small></div>
+        <div class="grid2" id="locGrid"></div>
+      </div>
+
+      <div class="panel" id="panel-bag">
+        <div class="toolbar">
+          <button class="btn" id="sellAll">卖出全部</button>
+          <button class="ghost" id="sortBag">整理背包</button>
+        </div>
+        <div class="list" id="bagList"></div>
+      </div>
+
+      <div class="panel" id="panel-shop">
+        <div class="section"><span>钓竿</span><small>提高成功率</small></div>
+        <div class="list" id="rodShop"></div>
+        <div class="section"><span>鱼饵</span><small>提高稀有率</small></div>
+        <div class="list" id="baitShop"></div>
+        <div class="section"><span>升级</span><small>地点和背包</small></div>
+        <div class="list" id="upgradeShop"></div>
+      </div>
+
+      <div class="panel" id="panel-dex">
+        <div class="filters" id="filters"></div>
+        <div class="list" id="dexList"></div>
+      </div>
+
+      <div class="panel" id="panel-friend">
+        <div class="card">
+          <div class="name">钓鱼伙伴</div>
+          <div class="desc" id="friendText">读取小手机角色后，可以选择一个角色陪你钓鱼。角色会在钓到鱼、空杆、钓到垃圾时说话。</div>
+        </div>
+        <div class="section"><span>可选角色</span><small id="charHint">未读取</small></div>
+        <div class="list" id="charList"></div>
+        <div class="section"><span>今日记录</span><small>结束时写入记忆</small></div>
+        <div class="card">
+          <div class="desc" id="summaryText">本局还没有钓鱼记录。</div>
+          <button class="btn" id="finishDay" style="width:100%;margin-top:10px;">结束今日钓鱼并记录</button>
+        </div>
+        <button class="ghost" id="resetGame" style="width:100%;margin-top:10px;">重置存档</button>
+      </div>
+
+      <div class="modal" id="modal">
+        <div class="modal-card">
+          <div class="modal-icon" id="modalIcon">🐟</div>
+          <h2 id="modalTitle">鱼名</h2>
+          <p id="modalMeta"></p>
+          <p id="modalText"></p>
+          <button class="btn" id="modalClose" style="width:100%;margin-top:8px;">知道了</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast"></div>
+  </main>
+
+  <script>
+    const locations = [
+      {id:"river",name:"春风小河",emoji:"🏞️",desc:"常见淡水鱼很多。",cost:0,trash:.18,empty:.2},
+      {id:"lake",name:"月牙湖",emoji:"🌙",desc:"湖鱼丰富，偶有珍奇鱼。",cost:300,trash:.15,empty:.18},
+      {id:"beach",name:"贝壳海滩",emoji:"🏖️",desc:"海鱼和贝类混在一起。",cost:620,trash:.19,empty:.17},
+      {id:"pier",name:"远潮码头",emoji:"⚓",desc:"大鱼和稀有海鱼出没。",cost:1100,trash:.16,empty:.16},
+      {id:"night",name:"萤光夜塘",emoji:"🌌",desc:"适合发现夜行鱼。",cost:1700,trash:.13,empty:.18},
+      {id:"deep",name:"雾隐深潭",emoji:"🌀",desc:"传说鱼偶尔现身。",cost:2900,trash:.12,empty:.18}
+    ];
+    const rods = [
+      {id:"bamboo",name:"旧竹竿",emoji:"🎋",cost:0,catch:.00,rare:.00,desc:"入门装备。"},
+      {id:"sturdy",name:"结实钓竿",emoji:"🪵",cost:260,catch:.06,rare:.02,desc:"减少空杆。"},
+      {id:"carbon",name:"碳素钓竿",emoji:"🎣",cost:780,catch:.09,rare:.06,desc:"手感轻快。"},
+      {id:"ocean",name:"海潮钓竿",emoji:"🌊",cost:1600,catch:.12,rare:.10,desc:"适合大鱼。"},
+      {id:"star",name:"星辉钓竿",emoji:"✨",cost:3400,catch:.15,rare:.18,desc:"传说鱼爱用。"}
+    ];
+    const baits = [
+      {id:"dough",name:"面团鱼饵",emoji:"🍞",cost:0,catch:.00,rare:.00,desc:"朴素可靠。"},
+      {id:"corn",name:"香味鱼饵",emoji:"🌽",cost:190,catch:.04,rare:.02,desc:"更容易上鱼。"},
+      {id:"shrimp",name:"鲜虾鱼饵",emoji:"🦐",cost:580,catch:.06,rare:.06,desc:"海鱼也喜欢。"},
+      {id:"glow",name:"夜光鱼饵",emoji:"💡",cost:1350,catch:.07,rare:.10,desc:"吸引夜行鱼。"},
+      {id:"gem",name:"万能秘饵",emoji:"💎",cost:2800,catch:.10,rare:.16,desc:"昂贵强力。"}
+    ];
+    const fish = [
+      ["crucian","鲫鱼","🐟","普通",24,["river","lake"],"鲫鱼是常见淡水鱼，适应能力强，常生活在水草较多的缓流水域。"],
+      ["carp","鲤鱼","🐟","普通",34,["river","lake"],"鲤鱼嘴边常有短须，喜欢在泥沙底寻找食物，也常象征好运。"],
+      ["loach","泥鳅","🪱","普通",22,["river","lake"],"泥鳅体表黏滑，能钻入泥中，在低氧环境里也能坚持很久。"],
+      ["bitterling","鳑鲏","🐟","普通",28,["river"],"鳑鲏会把卵产入蚌类体内，是淡水生态中有趣的共生例子。"],
+      ["bluegill","蓝鳃太阳鱼","🐟","普通",40,["river","lake"],"蓝鳃太阳鱼常在浅水觅食昆虫和小型无脊椎动物。"],
+      ["catfish","鲶鱼","🐟","少见",78,["river","lake","night"],"鲶鱼有发达触须，多在夜间活动，是典型的底栖捕食者。"],
+      ["bass","黑鲈","🐟","少见",90,["river","lake"],"黑鲈是凶猛肉食性鱼类，常藏在水草和岩石附近伏击猎物。"],
+      ["trout","虹鳟","🌈","少见",100,["river","lake"],"虹鳟喜欢清澈冷水，体侧常有漂亮的彩虹色带。"],
+      ["eel","鳗鱼","🐍","稀有",190,["river","night"],"鳗鱼身体细长，许多种类会在淡水和海洋之间完成生命旅程。"],
+      ["mandarin","鳜鱼","🐠","稀有",220,["lake","deep"],"鳜鱼行动迅猛，常在复杂水域捕食小鱼。"],
+      ["goldfish","金鱼","🐡","珍奇",380,["lake","night"],"金鱼由鲫鱼驯化而来，经过长期选育形成丰富体色和鳍型。"],
+      ["koi","锦鲤","🎏","珍奇",560,["lake","deep"],"锦鲤以鲜艳花纹闻名，是人工选育出的观赏鲤鱼。"],
+      ["clam","文蛤","🐚","普通",28,["beach"],"文蛤生活在潮间带沙泥中，会过滤水中的微小颗粒取食。"],
+      ["crab","小螃蟹","🦀","普通",44,["beach","pier"],"螃蟹有坚硬外壳，会通过蜕壳逐渐长大。"],
+      ["anchovy","鳀鱼","🐟","普通",36,["beach","pier"],"鳀鱼常成群活动，是许多大型鱼和海鸟的重要食物。"],
+      ["sardine","沙丁鱼","🐟","普通",38,["beach","pier"],"沙丁鱼组成密集鱼群，以降低被捕食的风险。"],
+      ["mackerel","鲭鱼","🐟","少见",86,["beach","pier"],"鲭鱼游速很快，背部常有波浪状花纹。"],
+      ["flounder","比目鱼","🐟","少见",96,["beach","pier"],"比目鱼成年后两眼偏到身体同侧，能贴着海底伪装。"],
+      ["seabream","真鲷","🐠","少见",116,["beach","pier"],"真鲷体色红润，多生活在近海岩礁和沙泥底区域。"],
+      ["jelly","水母","🪼","少见",105,["beach","night"],"水母身体大多由水构成，靠伞状身体收缩移动。"],
+      ["squid","鱿鱼","🦑","少见",125,["beach","pier","night"],"鱿鱼能喷射水流快速移动，遇险时会喷墨干扰捕食者。"],
+      ["puffer","河豚","🐡","稀有",205,["beach","pier"],"河豚遇威胁时会鼓起身体，一些种类还含有强毒素。"],
+      ["octopus","章鱼","🐙","稀有",235,["beach","pier","deep"],"章鱼很聪明，能改变体色，也能挤进狭小缝隙。"],
+      ["seahorse","海马","🌊","稀有",270,["beach","pier"],"海马是鱼类，雄性会承担育儿囊孵育幼体的任务。"],
+      ["salmon","鲑鱼","🐟","稀有",250,["river","pier"],"鲑鱼会从海洋回到出生河流繁殖，连接着海洋与河流生态。"],
+      ["tuna","金枪鱼","🐟","珍奇",720,["pier","deep"],"金枪鱼是高速游泳的远洋鱼类，能长距离迁徙。"],
+      ["marlin","旗鱼","🐬","珍奇",860,["pier","deep"],"旗鱼拥有长矛般吻部和高大背鳍，是海洋高速猎手。"],
+      ["shark","小鲨鱼","🦈","珍奇",980,["pier","deep"],"鲨鱼是古老软骨鱼类，健康种群有助于维持海洋生态平衡。"],
+      ["sunfish","翻车鱼","🐡","珍奇",780,["pier","deep"],"翻车鱼体型奇特，常侧躺在海面晒太阳。"],
+      ["angler","灯笼鱼","🏮","稀有",280,["night","deep"],"深海鱼类能利用发光器官吸引猎物或同伴。"],
+      ["firefly","萤火鱼","✨","少见",150,["night"],"萤火鱼是幻想鱼，体表会闪烁淡绿微光。"],
+      ["mooncarp","月影鲤","🌙","稀有",330,["night","lake"],"月影鲤鳞片在夜里像月光一样泛银。"],
+      ["ghostcat","幽须鲶","👻","珍奇",660,["night","deep"],"幽须鲶是幻想夜行鱼，触须能感知很远处的水波。"],
+      ["crystal","水晶鳟","💎","珍奇",760,["deep"],"水晶鳟生活在极清澈的冷水深潭，鳞片像矿物一样反光。"],
+      ["sturgeon","鲟鱼","🐟","珍奇",920,["river","deep"],"鲟鱼是古老鱼类，身体带有硬鳞板，寿命很长。"],
+      ["arowana","龙鱼","🐉","珍奇",1050,["deep","night"],"龙鱼体态修长，游动优雅，是有名的观赏鱼。"],
+      ["coelacanth","腔棘鱼","🦕","传说",1900,["deep"],"腔棘鱼曾被认为已经灭绝，后来被重新发现，被称为活化石。"],
+      ["dragon","金鳞龙王鱼","🐲","传说",2600,["deep","night"],"传说它只会在深潭无风的夜晚跃出水面，代表钓手的好运。"]
+    ].map(a => ({id:a[0],name:a[1],emoji:a[2],rarity:a[3],price:a[4],loc:a[5],info:a[6]}));
+    const trash = [
+      {id:"boot",name:"破皮鞋",emoji:"🥾",price:2,text:"不知道谁把鞋也钓进了故事里。"},
+      {id:"can",name:"易拉罐",emoji:"🥫",price:1,text:"清理水域，也算今日功德。"},
+      {id:"bag",name:"塑料袋",emoji:"🛍️",price:1,text:"它不该在水里，带回岸上处理吧。"},
+      {id:"weed",name:"一团水草",emoji:"🌿",price:3,text:"湿漉漉的，但闻起来像夏天。"},
+      {id:"bottle",name:"漂流瓶",emoji:"🍾",price:12,text:"瓶子里有张纸条：祝你下一竿出大鱼！"},
+      {id:"hook",name:"生锈鱼钩",emoji:"🪝",price:5,text:"小心别扎手，也许能卖给旧货店。"}
+    ];
+
+    const rarityWeight = {普通:62,少见:28,稀有:12,珍奇:5,传说:1.1};
+    const rarityOrder = {普通:1,少见:2,稀有:3,珍奇:4,传说:5};
+    const defaultState = {coins:120,location:"river",rod:"bamboo",bait:"dough",ownedRods:["bamboo"],ownedBaits:["dough"],unlockedLocations:["river"],bagLimit:12,inventory:[],caught:[],casts:0,totalEarned:0,selectedCharacterId:null,selectedCharacterName:null,selectedCharacterAvatar:null,aiMessages:0,rareCaught:0,trashCaught:0};
+    let state = structuredClone(defaultState);
+    let characters = [];
+    let player = {name:"你"};
+    let dexFilter = "全部";
+    let fishing = false;
+    const $ = id => document.getElementById(id);
+
+    async function initHost() {
+      if (window.AiPhoneGame?.setTitleBar) {
+        try { await AiPhoneGame.setTitleBar({material:"glass",buttonBackground:"rgba(255,255,255,.72)",buttonColor:"#166d82",buttonBorderColor:"rgba(22,109,130,.14)",buttonRadius:"999px",buttonShadow:"0 8px 20px rgba(20,86,104,.18)",iconOpacity:1}); } catch(e) {}
+      }
+      if (window.AiPhoneGame?.getPlayerProfile) {
+        try { player = await AiPhoneGame.getPlayerProfile() || player; } catch(e) {}
+      }
+    }
+
+    async function loadGame() {
+      try {
+        const save = window.AiPhoneGame?.loadGame ? await AiPhoneGame.loadGame() : null;
+        if (save) { state = {...structuredClone(defaultState), ...save}; return; }
+      } catch(e) {}
+      try {
+        const local = localStorage.getItem("pocketFishingAiSave");
+        if (local) state = {...structuredClone(defaultState), ...JSON.parse(local)};
+      } catch(e) {}
+    }
+
+    async function saveGame() {
+      const save = JSON.parse(JSON.stringify(state));
+      localStorage.setItem("pocketFishingAiSave", JSON.stringify(save));
+      try { if (window.AiPhoneGame?.saveGame) await AiPhoneGame.saveGame(save); } catch(e) {}
+    }
+
+    async function loadCharacters() {
+      const list = $("charList");
+      if (!window.AiPhoneGame?.listAvailableCharacters) {
+        $("charHint").textContent = "当前环境未注入角色接口";
+        list.innerHTML = `<div class="empty">在小手机游戏大厅里打开后，可以读取并选择 AI 角色。<br>现在会使用本地临时伙伴。</div><button class="btn" id="localFriend">使用临时伙伴「小渔」</button>`;
+        $("localFriend").onclick = () => selectCharacter({id:"local_fisher",name:"小渔",avatar:"",subtitle:"本地临时钓鱼伙伴"});
+        return;
+      }
+      $("charHint").textContent = "读取中";
+      try {
+        characters = await AiPhoneGame.listAvailableCharacters();
+        $("charHint").textContent = characters.length ? characters.length + " 位角色" : "没有可选角色";
+        renderCharacters();
+      } catch(e) {
+        $("charHint").textContent = "读取失败";
+        list.innerHTML = `<div class="empty">角色读取失败，可以稍后再试。</div>`;
+      }
+    }
+
+    function renderCharacters() {
+      if (!characters.length) {
+        $("charList").innerHTML = `<div class="empty">没有读取到可选角色。</div>`;
+        return;
+      }
+      $("charList").innerHTML = characters.map(c => `
+        <div class="card item">
+          <div class="icon">${c.avatar ? `<img src="${c.avatar}" alt="">` : "🙂"}</div>
+          <div><div class="name">${c.name}</div><div class="meta">${c.subtitle || "一起钓鱼的伙伴"}</div></div>
+          <button class="${state.selectedCharacterId === c.id ? "ghost" : "btn"}" data-char="${c.id}">${state.selectedCharacterId === c.id ? "同行中" : "选择"}</button>
+        </div>
+      `).join("");
+      document.querySelectorAll("[data-char]").forEach(btn => btn.onclick = () => selectCharacter(characters.find(c => c.id === btn.dataset.char)));
+    }
+
+    function selectCharacter(c) {
+      state.selectedCharacterId = c.id;
+      state.selectedCharacterName = c.name;
+      state.selectedCharacterAvatar = c.avatar || "";
+      $("friendEmoji").innerHTML = c.avatar ? `<img src="${c.avatar}" style="width:35px;height:35px;border-radius:50%;object-fit:cover;">` : "🙂";
+      toast(c.name + "加入了钓鱼！");
+      renderAll();
+      saveGame();
+    }
+
+    function rod() { return rods.find(x => x.id === state.rod) || rods[0]; }
+    function bait() { return baits.find(x => x.id === state.bait) || baits[0]; }
+    function loc() { return locations.find(x => x.id === state.location) || locations[0]; }
+    function fishById(id) { return fish.find(x => x.id === id); }
+    function trashById(id) { return trash.find(x => x.id === id); }
+    function esc(s) { return String(s || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    function renderAll() {
+      const l = loc(), r = rod(), b = bait();
+      $("coins").textContent = "🪙 " + state.coins;
+      $("dexCount").textContent = state.caught.length + "/" + fish.length;
+      $("bagCount").textContent = state.inventory.length + "/" + state.bagLimit;
+      $("castCount").textContent = state.casts;
+      $("locName").textContent = l.emoji + " " + l.name;
+      $("locDesc").textContent = l.desc;
+      $("gearName").textContent = r.emoji + " " + r.name;
+      $("gearDesc").textContent = b.emoji + " " + b.name;
+      $("subtitle").textContent = state.selectedCharacterName ? `${player.name}和${state.selectedCharacterName}正在一起钓鱼。` : "选择角色一起钓鱼，收集鱼类图鉴。";
+      $("friendText").textContent = state.selectedCharacterName ? `当前伙伴：${state.selectedCharacterName}。钓鱼时会根据结果说话。` : "还没有选择伙伴。";
+      $("summaryText").textContent = `今日抛竿 ${state.casts} 次，图鉴 ${state.caught.length}/${fish.length}，累计赚到 🪙 ${state.totalEarned}，钓到垃圾 ${state.trashCaught} 次。`;
+      $("friendEmoji").innerHTML = state.selectedCharacterAvatar ? `<img src="${state.selectedCharacterAvatar}" style="width:35px;height:35px;border-radius:50%;object-fit:cover;">` : (state.selectedCharacterName ? "🙂" : "💭");
+      $("castBtn").disabled = fishing || state.inventory.length >= state.bagLimit;
+      $("castBtn").textContent = state.inventory.length >= state.bagLimit ? "背包已满，先去卖鱼" : fishing ? "等待鱼儿咬钩…" : "🎣 抛竿钓鱼";
+      renderLocations(); renderBag(); renderShop(); renderDex(); renderCharacters();
+    }
+
+    function renderLocations() {
+      $("locGrid").innerHTML = locations.map(l => {
+        const unlocked = state.unlockedLocations.includes(l.id);
+        return `<button class="card loc ${state.location===l.id?"active":""} ${unlocked?"":"locked"}" data-loc="${l.id}">
+          <div class="emoji">${l.emoji}</div><div class="name">${l.name}</div><div class="desc">${l.desc}</div><div class="desc">${unlocked ? "鱼类：" + fish.filter(f=>f.loc.includes(l.id)).length + "种" : "解锁：🪙 " + l.cost}</div>
+        </button>`;
+      }).join("");
+      document.querySelectorAll("[data-loc]").forEach(btn => btn.onclick = () => {
+        const id = btn.dataset.loc, l = locations.find(x=>x.id===id);
+        if (!state.unlockedLocations.includes(id)) return toast("需要在商店解锁「" + l.name + "」。");
+        state.location = id; renderAll(); saveGame();
+      });
+    }
+
+    function renderBag() {
+      if (!state.inventory.length) { $("bagList").innerHTML = `<div class="empty">背包空空的。<br>去水边抛一竿吧！</div>`; return; }
+      $("bagList").innerHTML = state.inventory.map((it,i) => {
+        const d = it.type === "fish" ? fishById(it.id) : trashById(it.id);
+        return `<div class="card item"><div class="icon">${d.emoji}</div><div><div class="name">${d.name}${it.type==="fish"?`<span class="rare r${d.rarity}">${d.rarity}</span>`:""}</div><div class="meta">${it.type==="fish"?"鱼类收藏品":"水域杂物"}</div></div><div><div class="money">🪙 ${d.price}</div><button class="ghost" data-sell="${i}" style="margin-top:5px;">卖出</button></div></div>`;
+      }).join("");
+      document.querySelectorAll("[data-sell]").forEach(btn => btn.onclick = () => sellOne(+btn.dataset.sell));
+    }
+
+    function renderShop() {
+      $("rodShop").innerHTML = rods.map(x => shopItem("rod", x, state.ownedRods.includes(x.id), state.rod===x.id)).join("");
+      $("baitShop").innerHTML = baits.map(x => shopItem("bait", x, state.ownedBaits.includes(x.id), state.bait===x.id)).join("");
+      const ups = [
+        {id:"bag18",name:"加厚鱼篓",emoji:"🧺",cost:420,desc:"背包容量提升到18。",owned:state.bagLimit>=18},
+        {id:"bag26",name:"冷藏渔获箱",emoji:"🧊",cost:1280,desc:"背包容量提升到26。",owned:state.bagLimit>=26},
+        {id:"bag36",name:"专业渔获箱",emoji:"📦",cost:2600,desc:"背包容量提升到36。",owned:state.bagLimit>=36},
+        ...locations.filter(l=>l.cost>0).map(l=>({id:"loc_"+l.id,name:l.name+"通行证",emoji:l.emoji,cost:l.cost,desc:l.desc,owned:state.unlockedLocations.includes(l.id)}))
+      ];
+      $("upgradeShop").innerHTML = ups.map(x => `<div class="card item"><div class="icon">${x.emoji}</div><div><div class="name">${x.name}</div><div class="meta">${x.desc}</div></div><button class="${x.owned?"ghost":"btn"}" data-up="${x.id}" ${x.owned?"disabled":""}>${x.owned?"已拥有":"🪙 "+x.cost}</button></div>`).join("");
+      document.querySelectorAll("[data-buy]").forEach(btn => btn.onclick = () => buyGear(btn.dataset.type, btn.dataset.buy));
+      document.querySelectorAll("[data-up]").forEach(btn => btn.onclick = () => buyUpgrade(btn.dataset.up));
+    }
+
+    function shopItem(type, x, owned, active) {
+      return `<div class="card item"><div class="icon">${x.emoji}</div><div><div class="name">${x.name}</div><div class="meta">${x.desc}</div></div><button class="${active?"ghost":"btn"}" data-type="${type}" data-buy="${x.id}">${active?"使用中":owned?"装备":"🪙 "+x.cost}</button></div>`;
+    }
+
+    function renderDex() {
+      const filters = ["全部", ...locations.map(l=>l.name), "普通","少见","稀有","珍奇","传说"];
+      $("filters").innerHTML = filters.map(f => `<button class="filter ${dexFilter===f?"active":""}" data-filter="${f}">${f}</button>`).join("");
+      document.querySelectorAll("[data-filter]").forEach(btn => btn.onclick = () => { dexFilter = btn.dataset.filter; renderDex(); });
+      let list = fish.slice();
+      const l = locations.find(x=>x.name===dexFilter);
+      if (l) list = list.filter(f=>f.loc.includes(l.id));
+      if (rarityWeight[dexFilter]) list = list.filter(f=>f.rarity===dexFilter);
+      list.sort((a,b)=>rarityOrder[a.rarity]-rarityOrder[b.rarity] || a.price-b.price);
+      $("dexList").innerHTML = list.map(f => {
+        const known = state.caught.includes(f.id);
+        const names = f.loc.map(id=>locations.find(l=>l.id===id).name).join("、");
+        return `<button class="card item ${known?"":"unknown"}" data-dex="${f.id}"><div class="icon">${known?f.emoji:"❔"}</div><div><div class="name">${known?f.name:"未知鱼影"}${known?`<span class="rare r${f.rarity}">${f.rarity}</span>`:""}</div><div class="meta">${known?names+"｜售价 🪙 "+f.price:"钓到后解锁科普说明"}</div></div><div class="money">${known?"查看":"未发现"}</div></button>`;
+      }).join("");
+      document.querySelectorAll("[data-dex]").forEach(btn => btn.onclick = () => openDex(btn.dataset.dex));
+    }
+
+    function weighted(list, getWeight) {
+      const total = list.reduce((s,x)=>s+Math.max(0,getWeight(x)),0);
+      let roll = Math.random()*total;
+      for (const x of list) { roll -= Math.max(0,getWeight(x)); if (roll <= 0) return x; }
+      return list[list.length-1];
+    }
+
+    async function castLine() {
+      if (fishing) return;
+      if (state.inventory.length >= state.bagLimit) return toast("背包满了，先卖掉一些东西吧。");
+      fishing = true; state.casts++;
+      $("angler").classList.add("cast"); $("float").classList.add("bite");
+      $("result").innerHTML = `<div class="main-result">鱼漂轻轻晃动……</div>屏住呼吸，等待水面传来动静。`;
+      renderAll();
+      await wait(900);
+      $("angler").classList.remove("cast");
+      const l = loc(), r = rod(), b = bait();
+      const catchChance = Math.min(.88, 1 - l.empty + r.catch + b.catch);
+      const trashChance = Math.max(.06, l.trash - r.catch*.35 - b.catch*.25);
+      const roll = Math.random();
+      let event = {};
+      if (roll > catchChance) {
+        event = {kind:"empty", title:"空杆了！", text:"鱼饵被轻轻咬走，只剩水面泛起一圈小涟漪。"};
+      } else if (roll < trashChance) {
+        const t = trash[Math.floor(Math.random()*trash.length)];
+        state.inventory.push({type:"trash",id:t.id}); state.trashCaught++;
+        event = {kind:"trash", title:"钓到了" + t.name + " " + t.emoji, text:t.text + `<br>已放入背包，可卖出 🪙 ${t.price}。`, item:t};
+      } else {
+        const pool = fish.filter(f=>f.loc.includes(l.id));
+        const bonus = r.rare + b.rare + (l.id==="pier"?.03:0) + (l.id==="deep"?.08:0) + (l.id==="night"?.04:0);
+        const f = weighted(pool, x => rarityWeight[x.rarity] * (1 + bonus * rarityOrder[x.rarity] * 2.4));
+        state.inventory.push({type:"fish",id:f.id});
+        const first = !state.caught.includes(f.id);
+        if (first) state.caught.push(f.id);
+        if (rarityOrder[f.rarity] >= 4) state.rareCaught++;
+        event = {kind:"fish", title:`钓到了${f.name} ${f.emoji}<span class="rare r${f.rarity}">${f.rarity}</span>`, text:`${first ? "新鱼种已登记到图鉴！" : "这条鱼已经记录过。"}<br>售价 🪙 ${f.price}。${f.info.slice(0,36)}……`, item:f, first};
+        if (first) toast("图鉴新增：" + f.name);
+      }
+      $("result").innerHTML = `<div class="main-result">${event.title}</div>${event.text}<div class="ai-say" id="aiSay">💬 ${state.selectedCharacterName || "小渔"}正在看着水面……</div>`;
+      fishing = false; $("float").classList.remove("bite");
+      renderAll(); await saveGame(); aiComment(event);
+    }
+
+    async function aiComment(event) {
+      const name = state.selectedCharacterName || "小渔";
+      let fallback = "";
+      if (event.kind === "fish") fallback = `${name}笑着说：“${event.item.name}！这条很适合登记进图鉴，今天运气不错。”`;
+      if (event.kind === "trash") fallback = `${name}眨眨眼：“虽然不是鱼，但水域变干净一点也很好。”`;
+      if (event.kind === "empty") fallback = `${name}安慰你：“空杆也是钓鱼的一部分，下一竿说不定就是大鱼。”`;
+      if (!state.selectedCharacterId || state.selectedCharacterId === "local_fisher" || !window.AiPhoneGame?.callLLM || !window.AiPhoneGame?.getRoleLightPackage) {
+        $("aiSay").textContent = "💬 " + fallback;
+        return;
+      }
+      try {
+        const pkg = await AiPhoneGame.getRoleLightPackage(state.selectedCharacterId);
+        const scene = event.kind === "fish" ? `${player.name}在${loc().name}钓到了${event.item.rarity}鱼「${event.item.name}」，${event.first ? "这是第一次发现。" : "图鉴已记录过。"}` : event.kind === "trash" ? `${player.name}钓到了垃圾「${event.item.name}」。` : `${player.name}这次空杆了。`;
+        const res = await AiPhoneGame.callLLM({
+          characterId: state.selectedCharacterId,
+          messages: [
+            ...pkg.messages,
+            {role:"system",content:"你正在陪玩家玩一个轻松治愈的钓鱼收集小游戏。请用你的角色语气回应当前钓鱼结果，只说一句话，20到45字，不要自称AI，不要输出JSON。"},
+            {role:"user",content:scene}
+          ]
+        });
+        $("aiSay").textContent = "💬 " + (res.content || fallback).trim().slice(0,90);
+        state.aiMessages++;
+        await saveGame();
+      } catch(e) {
+        $("aiSay").textContent = "💬 " + fallback;
+      }
+    }
+
+    function sellOne(i) {
+      const it = state.inventory[i]; if (!it) return;
+      const d = it.type==="fish" ? fishById(it.id) : trashById(it.id);
+      state.coins += d.price; state.totalEarned += d.price; state.inventory.splice(i,1);
+      toast("卖出「" + d.name + "」，获得 🪙 " + d.price); renderAll(); saveGame();
+    }
+
+    function sellAll() {
+      if (!state.inventory.length) return toast("背包里还没有东西。");
+      const total = state.inventory.reduce((s,it)=>s+(it.type==="fish"?fishById(it.id):trashById(it.id)).price,0);
+      state.inventory = []; state.coins += total; state.totalEarned += total;
+      toast("全部卖出，获得 🪙 " + total); renderAll(); saveGame();
+    }
+
+    function sortBag() {
+      state.inventory.sort((a,b) => {
+        const da = a.type==="fish"?fishById(a.id):trashById(a.id), db = b.type==="fish"?fishById(b.id):trashById(b.id);
+        return (b.type==="fish"?rarityOrder[db.rarity]:0) - (a.type==="fish"?rarityOrder[da.rarity]:0) || db.price - da.price;
+      });
+      toast("背包整理好了。"); renderAll(); saveGame();
+    }
+
+    function buyGear(type, id) {
+      const list = type==="rod" ? rods : baits, ownedKey = type==="rod" ? "ownedRods" : "ownedBaits", activeKey = type==="rod" ? "rod" : "bait", x = list.find(v=>v.id===id);
+      if (state[ownedKey].includes(id)) { state[activeKey] = id; toast("已装备：" + x.name); }
+      else {
+        if (state.coins < x.cost) return toast("金币不够，还差 🪙 " + (x.cost-state.coins));
+        state.coins -= x.cost; state[ownedKey].push(id); state[activeKey] = id; toast("购买并装备：" + x.name);
+      }
+      renderAll(); saveGame();
+    }
+
+    function buyUpgrade(id) {
+      let up = {bag18:{cost:420,name:"加厚鱼篓",run:()=>state.bagLimit=Math.max(state.bagLimit,18)},bag26:{cost:1280,name:"冷藏渔获箱",run:()=>state.bagLimit=Math.max(state.bagLimit,26)},bag36:{cost:2600,name:"专业渔获箱",run:()=>state.bagLimit=Math.max(state.bagLimit,36)}}[id];
+      if (!up && id.startsWith("loc_")) {
+        const lid = id.replace("loc_",""), l = locations.find(x=>x.id===lid);
+        up = {cost:l.cost,name:l.name+"通行证",run:()=>{ if(!state.unlockedLocations.includes(lid)) state.unlockedLocations.push(lid); }};
+      }
+      if (!up) return;
+      if (state.coins < up.cost) return toast("金币不够，还差 🪙 " + (up.cost-state.coins));
+      state.coins -= up.cost; up.run(); toast("已解锁：" + up.name); renderAll(); saveGame();
+    }
+
+    function openDex(id) {
+      const f = fishById(id);
+      if (!state.caught.includes(id)) return toast("还没钓到这种鱼。");
+      $("modalIcon").textContent = f.emoji;
+      $("modalTitle").textContent = f.name;
+      $("modalMeta").innerHTML = `<span class="rare r${f.rarity}">${f.rarity}</span>　出没：${f.loc.map(id=>locations.find(l=>l.id===id).name).join("、")}　售价：🪙 ${f.price}`;
+      $("modalText").textContent = f.info;
+      $("modal").classList.add("show");
+    }
+
+    async function finishDay() {
+      if (!state.selectedCharacterId || state.selectedCharacterId === "local_fisher") return toast("请先选择一个小手机角色。");
+      if (!window.AiPhoneGame?.recordGameEvent) return toast("当前环境不支持写入角色记忆。");
+      try {
+        const summary = `${player.name}和${state.selectedCharacterName}一起玩了《口袋钓鱼图鉴》。${player.name}今天抛竿${state.casts}次，图鉴进度${state.caught.length}/${fish.length}，累计卖鱼和杂物赚到${state.totalEarned}金币，钓到垃圾${state.trashCaught}次，钓到珍奇或传说鱼${state.rareCaught}次。${state.selectedCharacterName}陪${player.name}度过了一段轻松的钓鱼时光。`;
+        await AiPhoneGame.recordGameEvent({characterIds:[state.selectedCharacterId], summary});
+        toast("今日钓鱼已写入" + state.selectedCharacterName + "的记忆。");
+      } catch(e) {
+        toast("写入记忆失败，请稍后再试。");
+      }
+    }
+
+    function toast(text) {
+      $("toast").textContent = text;
+      $("toast").classList.add("show");
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(()=>$("toast").classList.remove("show"),1800);
+    }
+
+    function wait(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+    function bind() {
+      document.querySelectorAll(".tab").forEach(tab => tab.onclick = () => {
+        document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+        tab.classList.add("active"); $("panel-"+tab.dataset.tab).classList.add("active"); renderAll();
+      });
+      $("castBtn").onclick = castLine;
+      $("sellAll").onclick = sellAll;
+      $("sortBag").onclick = sortBag;
+      $("modalClose").onclick = () => $("modal").classList.remove("show");
+      $("modal").onclick = e => { if (e.target.id === "modal") $("modal").classList.remove("show"); };
+      $("finishDay").onclick = finishDay;
+      $("resetGame").onclick = async () => {
+        if (!confirm("确定要重置钓鱼存档吗？")) return;
+        state = structuredClone(defaultState);
+        localStorage.removeItem("pocketFishingAiSave");
+        await saveGame(); toast("存档已重置。"); renderAll();
+      };
+    }
+
+    (async function main() {
+      await initHost();
+      await loadGame();
+      bind();
+      await loadCharacters();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
