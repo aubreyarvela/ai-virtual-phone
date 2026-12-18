@@ -61,6 +61,8 @@ export type StoryMessage = {
   regexSignature?: string;
   parserVersion?: number;
   createdAt: string;
+  /** Position in its session, in the order turns were sent (see compareStoryMessageOrder). Absent on older messages. */
+  seq?: number;
   /** A custom-app chat directive triggered this turn (e.g. a boarding-pass/menu card) -- see extractCustomAppCard() in rich-message-parser.ts. Mirrors the subset of ChatMessage.mediaData that AppCardBubble actually reads. */
   appId?: string;
   appName?: string;
@@ -205,19 +207,33 @@ export function loadStorySessions(): StorySession[] {
 }
 
 /**
- * Sort key for a story message's position: its timestamp WITHOUT the year (month, day, time).
- * Story messages are ordered by date and time but not by year, so a user moving the clock
- * between years with Time Control (a turn sent in 2033, the next one in 2027) still sees the
- * later turn below the earlier one. The stored timestamp and the shown time are unchanged.
- * Known trade-off: across a real December -> January boundary the new turns sort to the top.
+ * Story turns are shown in the order they were SENT, whatever their timestamps say. With Time
+ * Control a user can send x on 30-12-2033, y on 27-11-2027 and z on 20-10-2034, and they must
+ * read x, y, z. Each new message gets the next `seq` in its session; createdAt (the date the
+ * character sees) is never used for position. Messages saved before `seq` existed have none:
+ * they keep their old createdAt order and always come before numbered ones, which is correct
+ * because they were all sent earlier.
  */
-export function storyMessageOrderKey(createdAt: string | undefined): string {
-  const value = createdAt || "";
-  return /^\d{4}-/.test(value) ? value.slice(5) : value;
+export function compareStoryMessageOrder(
+  a: Pick<StoryMessage, "createdAt" | "seq">,
+  b: Pick<StoryMessage, "createdAt" | "seq">,
+): number {
+  const aHas = typeof a.seq === "number";
+  const bHas = typeof b.seq === "number";
+  if (aHas && bHas) return (a.seq as number) - (b.seq as number);
+  if (aHas !== bHas) return aHas ? 1 : -1;
+  return (a.createdAt || "").localeCompare(b.createdAt || "");
 }
 
-export function compareStoryMessageOrder(a: Pick<StoryMessage, "createdAt">, b: Pick<StoryMessage, "createdAt">): number {
-  return storyMessageOrderKey(a.createdAt).localeCompare(storyMessageOrderKey(b.createdAt));
+function nextStorySeq(sessionId: string): number {
+  let max = -1;
+  let legacy = 0;
+  for (const message of _messagesCache) {
+    if (message.sessionId !== sessionId) continue;
+    if (typeof message.seq === "number") max = Math.max(max, message.seq);
+    else legacy++;
+  }
+  return max >= 0 ? max + 1 : legacy;
 }
 
 export function loadStoryMessages(sessionId: string): StoryMessage[] {
@@ -372,12 +388,13 @@ export function updateStorySession(sessionId: string, updates: Partial<StorySess
 }
 
 export function pushStoryMessage(
-  input: Omit<StoryMessage, "id" | "createdAt">
+  input: Omit<StoryMessage, "id" | "createdAt" | "seq">
 ): StoryMessage {
   const message: StoryMessage = {
     ...input,
     id: generateId("story_msg"),
     createdAt: new Date().toISOString(),
+    seq: nextStorySeq(input.sessionId),
   };
   _messagesCache.push(message);
   storyDb.messages.put(message).catch(() => undefined);
@@ -399,7 +416,7 @@ export function deleteStoryMessage(messageId: string): void {
     storyDb.messages.delete(messageId).catch(() => undefined);
 }
 
-/** Delete a message and all messages after it in the same session (story order: date and time, not year) */
+/** Delete a message and all messages after it in the same session (in the order they were sent) */
 export function deleteStoryMessagesFrom(sessionId: string, messageId: string): void {
     const msg = _messagesCache.find(m => m.id === messageId);
     if (!msg) return;
@@ -458,7 +475,7 @@ export function loadStoryProjectionEntries(
   });
   if (sessions.length === 0) return [];
   const messages = sessions.flatMap((session) => loadStoryMessages(session.id))
-    .sort(compareStoryMessageOrder);
+    .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
   const projections: StoryProjectionEntry[] = [];
 
   for (let i = 0; i < messages.length; i++) {

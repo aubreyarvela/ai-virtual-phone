@@ -1,5 +1,5 @@
-// Story messages are ordered by month, day and time, NOT by year (2026-12-18 request), so a turn
-// sent after moving Time Control from 2033 back to 2027 still lands below the 2033 turn.
+// Story turns are shown in the order they were sent, whatever their dates (2026-12-18 request):
+// x on 30-12-2033, y on 27-11-2027, z on 20-10-2034 read x, y, z. The dates themselves are kept.
 // Drives the real lib/story-storage.ts through the in-memory dexie stub.
 //
 //   node _fx-story-order.mjs
@@ -39,29 +39,38 @@ function at(iso, fn) {
     try { return fn(); } finally { globalThis.Date = RealDate; }
 }
 
+// Messages saved before `seq` existed, seeded straight into the cache via the stub DB rows.
 const session = st.createOrGetStorySession("char_a");
 const push = (iso, text) => at(iso, () => st.pushStoryMessage({ sessionId: session.id, role: "user", rawContent: text, renderedContent: text }));
-const m1 = push("2033-05-01T10:00:00.000Z", "first (2033, 1 May 10:00)");
-const m2 = push("2027-05-01T11:00:00.000Z", "second (2027, 1 May 11:00)");
-const m3 = push("2027-05-02T09:00:00.000Z", "third (2027, 2 May)");
 const ids = () => st.loadStoryMessages(session.id).map((m) => m.id);
 
-// A: order ignores the year.
-ok("A1 2027 turn after the 2033 one stays below it", JSON.stringify(ids()) === JSON.stringify([m1.id, m2.id, m3.id]), JSON.stringify(ids()));
-// A2: month/day/time still decide.
-const m0 = push("2040-04-30T23:00:00.000Z", "earlier date (30 Apr)");
-ok("A2 an earlier month/day sorts above, whatever its year", ids()[0] === m0.id, JSON.stringify(ids()));
-// A3: the stored timestamp is untouched (year still there).
-ok("A3 stored createdAt keeps its year", st.loadStoryMessages(session.id).find((m) => m.id === m1.id).createdAt.startsWith("2033-"));
-// A4: key helper.
-ok("A4 key drops only the year", st.storyMessageOrderKey("2033-05-01T10:00:00.000Z") === "05-01T10:00:00.000Z");
-ok("A5 key tolerates missing value", st.storyMessageOrderKey(undefined) === "");
+// A: the user's example -- x 30-12-2033, y 27-11-2027, z 20-10-2034 must read x, y, z.
+const x = push("2033-12-30T10:00:00.000Z", "x");
+const y = push("2027-11-27T10:00:00.000Z", "y");
+const z = push("2034-10-20T10:00:00.000Z", "z");
+ok("A1 shown in the order sent: x, y, z", JSON.stringify(ids()) === JSON.stringify([x.id, y.id, z.id]), JSON.stringify(ids()));
+ok("A2 seq numbers follow sending", x.seq === 0 && y.seq === 1 && z.seq === 2, `${x.seq},${y.seq},${z.seq}`);
+const msgs = st.loadStoryMessages(session.id);
+ok("A3 each turn keeps its own date (the character still sees it)",
+  msgs[0].createdAt.startsWith("2033-12-30") && msgs[1].createdAt.startsWith("2027-11-27") && msgs[2].createdAt.startsWith("2034-10-20"));
+// A4: the date of a later turn can be anything, it still goes last.
+const w = push("1999-01-01T00:00:00.000Z", "w");
+ok("A4 a turn dated far in the past still shows last", ids().at(-1) === w.id);
 
-// B: "delete from here" uses the same order, so it never removes turns shown above.
-st.deleteStoryMessagesFrom(session.id, m2.id);
-const left = ids();
-ok("B1 delete-from removes the chosen turn and the ones below it", !left.includes(m2.id) && !left.includes(m3.id));
-ok("B2 delete-from keeps the 2033 turn shown above", left.includes(m1.id) && left.includes(m0.id), JSON.stringify(left));
+// B: "Delete Below" uses the same order.
+st.deleteStoryMessagesFrom(session.id, y.id);
+ok("B1 delete-from removes the chosen turn and everything after it", JSON.stringify(ids()) === JSON.stringify([x.id]), JSON.stringify(ids()));
+const v = push("2020-01-01T00:00:00.000Z", "v");
+ok("B2 numbering continues after a delete", ids().at(-1) === v.id && v.seq === 1, String(v.seq));
+
+// C: older messages (no seq) keep their date order and come before numbered ones.
+const legacySession = st.createOrGetStorySession("char_legacy");
+const cmp = st.compareStoryMessageOrder;
+const L1 = { createdAt: "2026-01-02T00:00:00.000Z" }, L2 = { createdAt: "2026-01-01T00:00:00.000Z" };
+ok("C1 legacy messages sort by date among themselves", cmp(L2, L1) < 0);
+ok("C2 a numbered message always follows a legacy one", cmp({ createdAt: "2000-01-01T00:00:00.000Z", seq: 0 }, L1) > 0);
+ok("C3 numbered messages ignore their dates", cmp({ createdAt: "2099-01-01T00:00:00.000Z", seq: 1 }, { createdAt: "2001-01-01T00:00:00.000Z", seq: 2 }) < 0);
+void legacySession;
 
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);
