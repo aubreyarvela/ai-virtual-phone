@@ -363,24 +363,31 @@ export function ApiSettings() {
                                         <div className="flex flex-col gap-1">
                                             <label className="menu-desc ml-1">Default Model</label>
                                             <div className="flex gap-2">
-                                                {/* Always a free-text field: a fetched list only suggests names.
-                                                    Some providers (e.g. Arli AI) leave embedding models out of /models,
-                                                    so a select-only field made them impossible to choose. */}
-                                                <input
-                                                    type="text"
-                                                    list={`api-models-${config.id}`}
-                                                    value={config.defaultModel}
-                                                    onChange={(e) => updateConfig(config.id, { defaultModel: e.target.value })}
-                                                    placeholder="gpt-4o, claude-3-opus..."
-                                                    className="ui-input flex-1"
-                                                />
-                                                {fetchedModels[config.id] && fetchedModels[config.id].length > 0 && (
-                                                    <datalist id={`api-models-${config.id}`}>
-                                                        {fetchedModels[config.id].map(m => (
-                                                            <option key={m} value={m} />
-                                                        ))}
-                                                    </datalist>
-                                                )}
+                                                {/* The text box is always there, so a model the provider leaves out of
+                                                    /models (e.g. Arli AI's embedding models) can still be typed. The fetched
+                                                    list is a separate dropdown that fills the box: a <datalist> was tried and
+                                                    showed nothing on mobile browsers, or when the box already held a value. */}
+                                                <div className="flex flex-col gap-2 flex-1">
+                                                    {fetchedModels[config.id] && fetchedModels[config.id].length > 0 && (
+                                                        <select
+                                                            value={fetchedModels[config.id].includes(config.defaultModel) ? config.defaultModel : ""}
+                                                            onChange={(e) => { if (e.target.value) updateConfig(config.id, { defaultModel: e.target.value }); }}
+                                                            className="ui-select w-full"
+                                                        >
+                                                            <option value="">Pick from {fetchedModels[config.id].length} fetched models...</option>
+                                                            {fetchedModels[config.id].map(m => (
+                                                                <option key={m} value={m}>{m}</option>
+                                                            ))}
+                                                        </select>
+                                                    )}
+                                                    <input
+                                                        type="text"
+                                                        value={config.defaultModel}
+                                                        onChange={(e) => updateConfig(config.id, { defaultModel: e.target.value })}
+                                                        placeholder="Or type a model name, e.g. gpt-4o"
+                                                        className="ui-input w-full"
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
 
