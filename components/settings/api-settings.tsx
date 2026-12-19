@@ -363,25 +363,23 @@ export function ApiSettings() {
                                         <div className="flex flex-col gap-1">
                                             <label className="menu-desc ml-1">Default Model</label>
                                             <div className="flex gap-2">
-                                                {fetchedModels[config.id] && fetchedModels[config.id].length > 0 ? (
-                                                    <select
-                                                        value={config.defaultModel}
-                                                        onChange={(e) => updateConfig(config.id, { defaultModel: e.target.value })}
-                                                        className="ui-select flex-1"
-                                                    >
-                                                        <option value="">Select a model...</option>
+                                                {/* Always a free-text field: a fetched list only suggests names.
+                                                    Some providers (e.g. Arli AI) leave embedding models out of /models,
+                                                    so a select-only field made them impossible to choose. */}
+                                                <input
+                                                    type="text"
+                                                    list={`api-models-${config.id}`}
+                                                    value={config.defaultModel}
+                                                    onChange={(e) => updateConfig(config.id, { defaultModel: e.target.value })}
+                                                    placeholder="gpt-4o, claude-3-opus..."
+                                                    className="ui-input flex-1"
+                                                />
+                                                {fetchedModels[config.id] && fetchedModels[config.id].length > 0 && (
+                                                    <datalist id={`api-models-${config.id}`}>
                                                         {fetchedModels[config.id].map(m => (
-                                                            <option key={m} value={m}>{m}</option>
+                                                            <option key={m} value={m} />
                                                         ))}
-                                                    </select>
-                                                ) : (
-                                                    <input
-                                                        type="text"
-                                                        value={config.defaultModel}
-                                                        onChange={(e) => updateConfig(config.id, { defaultModel: e.target.value })}
-                                                        placeholder="gpt-4o, claude-3-opus..."
-                                                        className="ui-input flex-1"
-                                                    />
+                                                    </datalist>
                                                 )}
                                             </div>
                                         </div>
